@@ -5,6 +5,7 @@ A 20-second logo-refresh film (1920×1080, 30 fps, 120 BPM) rendered from code, 
 | Path | What it is |
 |---|---|
 | `out/lsgc_logo_refresh_v003.mp4` | Final film: motion blur, H.264 + AAC, −14 LUFS |
+| `out/lsgc_logo_refresh_v003_share.mp4` | The same film at 8 Mbps (≈19 MB) for chat apps |
 | `out/lsgc_logo_refresh_v002_draft.mp4` | Interim draft, no motion blur |
 | `scenario.md` | Script and beat-grid shot table (in Chinese) |
 | `film/index.html` | The film as a page: `window.__seek(t)` draws any moment; open `index.html?t=10.5` to see one frame |
@@ -22,6 +23,6 @@ A 20-second logo-refresh film (1920×1080, 30 fps, 120 BPM) rendered from code, 
 ```bash
 python3 tools/score.py film/events.js audio/score_raw.wav     # then loudness-normalise to -14 LUFS (ffmpeg loudnorm)
 node <higgsfield-motion>/scripts/capture.mjs film/index.html frames --mb 8 --shutter 0.5 --workers 4 --clean
-ffmpeg -framerate 30 -i frames/f_%05d.png -i audio/score_master.wav -c:v libx264 -pix_fmt yuv420p -b:v 24M -c:a aac -b:a 256k -shortest out/film.mp4
+ffmpeg -framerate 30 -i frames/f_%05d.png -i audio/score_master.wav -vf "scale=out_range=tv:out_color_matrix=bt709,format=yuv420p" -c:v libx264 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -b:v 20M -c:a aac -b:a 256k -shortest out/film.mp4
 ```
 To retime a beat, change its time in `film/events.js`, then re-render both the score and the frames.
