@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>潮涌 样帧</title>
+<style>
+@font-face{font-family:S9;src:url(fonts/serif900.woff2)}
+@font-face{font-family:S5;src:url(fonts/serif500.woff2)}
+@font-face{font-family:BR;src:url(fonts/brush.woff2)}
+@font-face{font-family:O3;src:url(fonts/outfit300.woff2)}
+@font-face{font-family:O6;src:url(fonts/outfit600.woff2)}
+:root{--bg:#0E0B0A;--red:#D7000F;--gold:#C9A063;--paper:#F4EFE6;--dim:rgba(244,239,230,.62)}
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--paper)}
+#stage>*{position:absolute}
+canvas{left:0;top:0}
+.vig{inset:0;pointer-events:none;z-index:30;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.grain{left:0;top:0;z-index:31;mix-blend-mode:overlay;opacity:.32;pointer-events:none}
+</style></head>
+<body><div id="stage"></div>
+<script src="logo_paths.js"></script>
+<script>
+// Style frames for the 2027 annual-meeting opening film 《潮涌》. ?f=1..6
+const Q=new URLSearchParams(location.search), F=+(Q.get('f')||1);
+const W=1920,H=1080, stage=document.getElementById('stage'), L=window.LOGO;
+const GOLD='#C9A063', RED='#D7000F', PAPER='#F4EFE6';
+function el(tag,css,html,parent=stage){const e=document.createElement(tag);if(css)e.style.cssText=css;if(html!=null)e.innerHTML=html;parent.appendChild(e);return e}
+function cv(z=0){const c=el('canvas',`z-index:${z}`);c.width=W;c.height=H;return c.getContext('2d')}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src})}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function noise(seed){const r=rng(seed),p=[];for(let i=0;i<512;i++)p.push(r());return x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return p[i&511]*(1-u)+p[(i+1)&511]*u}}
+function fbm(n,x){return n(x)*.5+n(x*2.03+11)*.25+n(x*4.1+23)*.125+n(x*8.3+37)*.0625}
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+function emPath(cx,cy,R){const s=R/928,m=new DOMMatrix().translate(cx-929.5*s,cy-927*s).scale(s),p=new Path2D();for(const pt of L.emblem.parts)p.addPath(new Path2D(pt.d),m);return p}
+function emSVG(size,fill){return `<svg width="${size}" height="${size}" viewBox="0 0 1859 1854"><g fill="${fill}" fill-rule="evenodd">${L.emblem.parts.map(p=>`<path d="${p.d}"/>`).join('')}</g></svg>`}
+
+// ---- shared furniture ----
+function slate(t){el('div',`left:40px;bottom:28px;z-index:40;font:17px S5;color:rgba(244,239,230,.42);letter-spacing:.18em;display:flex;align-items:center;gap:12px`,`<i style="width:6px;height:6px;border-radius:50%;background:${RED};display:inline-block"></i>${t}`)}
+function aiTag(x,y,txt,label='AI 镜头'){el('div',`left:${x}px;top:${y}px;z-index:25;display:flex;align-items:center;gap:10px;padding:9px 16px;border:1px dashed rgba(244,239,230,.6);background:rgba(8,6,5,.55);font:19px S5;color:${PAPER};letter-spacing:.08em;white-space:nowrap`,`<i style="width:9px;height:9px;background:${GOLD};transform:rotate(45deg);display:inline-block"></i><b style="font-family:S9;font-weight:400;color:${GOLD}">${label}</b>${txt}`)}
+function timeline(month){
+  const x0=140,x1=1780,y=72,xm=m=>x0+(x1-x0)*(m-.5)/12;
+  let s=`<svg width="${W}" height="130" style="position:absolute;left:0;top:0"><line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="rgba(244,239,230,.16)"/>`;
+  s+=`<line x1="${x0}" y1="${y}" x2="${xm(month)}" y2="${y}" stroke="${GOLD}" stroke-width="2"/>`;
+  for(let d=0;d<=96;d++){const x=x0+(x1-x0)*d/96;if(d%8)s+=`<line x1="${x}" y1="${y-3}" x2="${x}" y2="${y+3}" stroke="rgba(244,239,230,.14)"/>`}
+  for(let m=1;m<=12;m++){const x=xm(m),on=m<=month;s+=`<line x1="${x}" y1="${y-7}" x2="${x}" y2="${y+7}" stroke="${on?GOLD:'rgba(244,239,230,.3)'}" stroke-width="1.4"/><text x="${x}" y="${y+32}" fill="${m==month?PAPER:'rgba(244,239,230,.38)'}" font-family="O3" font-size="16" text-anchor="middle" letter-spacing="2">${String(m).padStart(2,'0')}</text>`}
+  s+=`<circle cx="${xm(month)}" cy="${y}" r="6" fill="${RED}"/><circle cx="${xm(month)}" cy="${y}" r="15" fill="none" stroke="${RED}" stroke-opacity=".55"/><circle cx="${xm(month)}" cy="${y}" r="26" fill="none" stroke="${RED}" stroke-opacity=".2"/>`;
+  s+=`<text x="${x0}" y="${y-20}" fill="${GOLD}" font-family="O6" font-size="15" letter-spacing="5">2026</text><text x="${x1}" y="${y-20}" fill="rgba(244,239,230,.4)" font-family="O3" font-size="15" text-anchor="end" letter-spacing="4">2027</text></svg>`;
+  el('div',`left:0;top:0;width:${W}px;height:130px;z-index:20`,s);
+}
+function finish(){
+  el('div',null,null).className='vig';
+  const g=el('canvas');g.className='grain';g.width=W;g.height=H;const c=g.getContext('2d'),d=c.createImageData(W,H),r=rng(99);
+  for(let i=0;i<d.data.length;i+=4){const v=128+(r()-.5)*190;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}c.putImageData(d,0,0);
+}
+function dial(c,cx,cy,R,a=.3){
+  c.save();c.strokeStyle=`rgba(201,160,99,${a})`;c.lineWidth=1;
+  c.setLineDash([3,7]);[R*1.0,R*.846,R*.42].forEach(rr=>{c.beginPath();c.arc(cx,cy,rr,0,7);c.stroke()});
+  c.beginPath();c.moveTo(cx-R*1.55,cy);c.lineTo(cx+R*1.55,cy);c.moveTo(cx,cy-R*1.55);c.lineTo(cx,cy+R*1.55);c.stroke();
+  c.setLineDash([]);c.beginPath();c.arc(cx,cy,R*1.18,0,7);c.stroke();
+  for(let i=0;i<180;i++){const t=i/180*Math.PI*2,l=i%15==0?16:(i%5==0?9:4),r0=R*1.18;c.beginPath();c.moveTo(cx+Math.cos(t)*r0,cy+Math.sin(t)*r0);c.lineTo(cx+Math.cos(t)*(r0+l),cy+Math.sin(t)*(r0+l));c.stroke()}
+  c.restore();
+}
+
+// ---- F1 序「一滴水」 ----
+async function f1(){
+  const c=cv(0),r=rng(7);
+  let g=c.createRadialGradient(960,560,0,960,560,1150);g.addColorStop(0,'#23160f');g.addColorStop(.45,'#0e0a08');g.addColorStop(1,'#030202');c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){const y=660+Math.pow(r(),1.7)*420,x=r()*W,len=30+r()*300*(y-620)/420;c.strokeStyle=`rgba(201,160,99,${.025+r()*.05})`;c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(x+len,y);c.stroke()}
+  const cx=960,cy=790;
+  for(let k=15;k>=0;k--){const rr=26+k*56+k*k*4.2,a=Math.max(0,1-k/16),hot=k<3;
+    c.save();c.shadowColor=hot?'rgba(255,40,30,.9)':'rgba(201,160,99,.7)';c.shadowBlur=hot?18:10;c.strokeStyle=hot?`rgba(230,20,25,${.95*a})`:`rgba(214,178,118,${.6*a})`;c.lineWidth=hot?2.4:1.3;c.beginPath();c.ellipse(cx,cy,rr,rr*.2,0,0,Math.PI*2);c.stroke();c.restore()}
+  c.save();c.translate(cx,cy);c.scale(1,.32);g=c.createRadialGradient(0,0,0,0,0,170);g.addColorStop(0,'rgba(255,120,90,1)');g.addColorStop(.12,'rgba(225,10,20,.75)');g.addColorStop(1,'rgba(215,0,15,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,170,0,7);c.fill();c.restore();
+  for(let i=0;i<22;i++){const t=-Math.PI*(.12+.76*r()),d=18+r()*90,x=cx+Math.cos(t)*d*1.7,y=cy+Math.sin(t)*d*.9;c.fillStyle=`rgba(255,${50+r()*60|0},40,${.45+r()*.55})`;c.beginPath();c.arc(x,y,1.2+r()*3.2,0,7);c.fill()}
+  g=c.createLinearGradient(0,cy,0,90);g.addColorStop(0,'rgba(255,90,70,.95)');g.addColorStop(.45,'rgba(214,178,118,.4)');g.addColorStop(1,'rgba(201,160,99,0)');c.fillStyle=g;c.fillRect(cx-1,90,2,cy-90);
+  const ex=960,ey=388,R=205,P=emPath(ex,ey,R);
+  dial(c,ex,ey,R,.32);
+  c.save();c.clip(P,'evenodd');const lvl=ey+R*.12;c.beginPath();c.moveTo(ex-R-10,H);
+  for(let x=ex-R-10;x<=ex+R+10;x+=3)c.lineTo(x,lvl+Math.sin((x-ex)/34)*7+Math.sin((x-ex)/13+1)*2.5);
+  c.lineTo(ex+R+10,H);c.closePath();g=c.createLinearGradient(0,lvl,0,ey+R);g.addColorStop(0,'#ff3a2c');g.addColorStop(.25,RED);g.addColorStop(1,'#6e0007');c.fillStyle=g;c.fill();c.restore();
+  c.save();c.shadowColor='rgba(226,192,138,.95)';c.shadowBlur=12;c.strokeStyle='#E8C78F';c.lineWidth=1.7;c.stroke(P);c.restore();
+  g=c.createLinearGradient(0,840,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.7)');c.fillStyle=g;c.fillRect(0,840,W,240);
+  el('div',`left:0;width:${W}px;top:930px;text-align:center;font:46px S5;letter-spacing:.42em;text-indent:.42em;color:${PAPER};z-index:10;text-shadow:0 0 30px rgba(0,0,0,.9)`,'每一条江河，都始于一滴水');
+  el('div',`left:${ex+R*1.18+40}px;top:${ey-10}px;z-index:10;font:15px O3;letter-spacing:.3em;color:rgba(201,160,99,.7)`,'R 928 · 3 / 3');
+  slate('序 · 一滴水　0:08');
+}
+
+// ---- F2 源「四水」 ----
+function ridge(c,x0,w,base,amp,fq,col,seed,sharp=0){const n=noise(seed);c.fillStyle=col;c.beginPath();c.moveTo(x0,H);for(let x=x0;x<=x0+w+4;x+=3){let v=fbm(n,x*fq);if(sharp)v=Math.pow(1-Math.abs(v*2-1),sharp);c.lineTo(x,base-v*amp)}c.lineTo(x0+w,H);c.closePath();c.fill()}
+function sky(c,x0,w,stops){const g=c.createLinearGradient(0,0,0,H);stops.forEach(([o,s])=>g.addColorStop(o,s));c.fillStyle=g;c.fillRect(x0,0,w,H)}
+function glow(c,x,y,r,col,a=1){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col.replace('A',a));g.addColorStop(1,col.replace('A',0));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function sceneYellow(c,x0,w){const r=rng(21);
+  sky(c,x0,w,[[0,'#140a04'],[.3,'#3d1e0c'],[.47,'#b5662a'],[.52,'#f4b86a'],[.535,'#8a4a1c'],[1,'#0d0603']]);
+  glow(c,x0+300,520,300,'rgba(255,190,110,A)',.55);glow(c,x0+300,520,52,'rgba(255,232,180,A)',1);
+  ridge(c,x0,w,560,46,.006,'rgba(120,62,24,.85)',3);ridge(c,x0,w,600,60,.009,'#4a240d',5);
+  c.save();c.beginPath();c.moveTo(x0+286,575);c.bezierCurveTo(x0+330,700,x0+120,820,x0+40,H);c.lineTo(x0+470,H);c.bezierCurveTo(x0+380,820,x0+330,690,x0+318,575);c.closePath();
+  let g=c.createLinearGradient(0,575,0,H);g.addColorStop(0,'#ffd08a');g.addColorStop(.35,'#c07030');g.addColorStop(1,'#4a230c');c.fillStyle=g;c.fill();c.clip();
+  for(let i=0;i<70;i++){const y=590+Math.pow(r(),1.4)*490,x=x0+r()*w;c.fillStyle=`rgba(255,225,170,${.15+r()*.35})`;c.fillRect(x,y,8+r()*40*(y-560)/500,1.2)}c.restore();
+}
+function sceneJade(c,x0,w){
+  sky(c,x0,w,[[0,'#08130f'],[.35,'#2d5045'],[.56,'#b9d0c2'],[.6,'#7fa294'],[1,'#07110e']]);
+  const L5=[[470,170,'rgba(150,185,170,.55)',.006],[540,190,'rgba(98,140,124,.7)',.008],[620,170,'rgba(55,92,80,.85)',.009],[720,190,'#1d3a31',.01],[830,150,'#0b1d18',.012]];
+  L5.forEach(([b,a,col,fq],i)=>{ridge(c,x0,w,b,a,fq,col,31+i,1.6);const g=c.createLinearGradient(0,b-40,0,b+40);g.addColorStop(0,'rgba(220,235,226,0)');g.addColorStop(.5,'rgba(220,235,226,.28)');g.addColorStop(1,'rgba(220,235,226,0)');c.fillStyle=g;c.fillRect(x0,b-40,w,80)});
+  let g=c.createLinearGradient(0,880,0,H);g.addColorStop(0,'rgba(190,215,200,.5)');g.addColorStop(1,'rgba(20,40,34,.9)');c.fillStyle=g;c.fillRect(x0,880,w,200);
+  const r=rng(41);for(let i=0;i<60;i++){c.fillStyle=`rgba(230,245,236,${.1+r()*.3})`;c.fillRect(x0+r()*w,890+r()*180,10+r()*50,1)}
+}
+function sceneBlue(c,x0,w){const r=rng(51);
+  sky(c,x0,w,[[0,'#03070d'],[.45,'#12293d'],[.53,'#3f6e8e'],[.555,'#0d1c2b'],[1,'#030810']]);
+  glow(c,x0+380,170,260,'rgba(150,190,230,A)',.22);
+  let x=x0;while(x<x0+w){const bw=14+r()*34,bh=30+Math.pow(r(),2)*230;c.fillStyle='#07111c';c.fillRect(x,575-bh,bw,bh+10);for(let wy=575-bh+6;wy<570;wy+=9)for(let wx=x+3;wx<x+bw-3;wx+=7)if(r()<.25){c.fillStyle=`rgba(190,220,255,${.25+r()*.5})`;c.fillRect(wx,wy,2,3)}x+=bw+2}
+  c.fillStyle='#061019';c.fillRect(x0,580,w,500);
+  const front=t=>660+t*260+Math.sin(t*9)*14;
+  c.beginPath();c.moveTo(x0,front(0));for(let t=0;t<=1;t+=.01)c.lineTo(x0+t*w,front(t));c.lineTo(x0+w,H);c.lineTo(x0,H);c.closePath();let g=c.createLinearGradient(0,660,0,H);g.addColorStop(0,'#1c3a52');g.addColorStop(1,'#050d16');c.fillStyle=g;c.fill();
+  for(let k=0;k<26;k++){c.strokeStyle=`rgba(225,240,255,${.5-k*.017})`;c.lineWidth=k<3?2.5:1;c.beginPath();for(let t=0;t<=1;t+=.01){const y=front(t)+k*7+Math.sin(t*40+k)*2*(k+1)*.4;t?c.lineTo(x0+t*w,y):c.moveTo(x0,y)}c.stroke()}
+  for(let i=0;i<500;i++){const t=r(),y=front(t)-Math.pow(r(),2.2)*130;c.fillStyle=`rgba(235,245,255,${.15+r()*.6})`;c.beginPath();c.arc(x0+t*w,y,.6+r()*1.8,0,7);c.fill()}
+}
+function sceneAmber(c,x0,w){const r=rng(61);
+  sky(c,x0,w,[[0,'#060403'],[.5,'#24120a'],[.585,'#5a3214'],[.6,'#120904'],[1,'#040302']]);
+  c.fillStyle='#0a0604';let x=x0-20;while(x<x0+w){const bw=90+r()*80,top=520+r()*50;c.beginPath();c.moveTo(x,615);c.lineTo(x,top+28);c.quadraticCurveTo(x+10,top+30,x-12,top+18);c.quadraticCurveTo(x+bw*.3,top+10,x+bw*.5,top);c.quadraticCurveTo(x+bw*.7,top+10,x+bw+12,top+18);c.quadraticCurveTo(x+bw-10,top+30,x+bw,top+28);c.lineTo(x+bw,615);c.fill();
+    for(let i=0;i<3;i++){c.fillStyle=`rgba(255,170,80,${.35+r()*.4})`;c.fillRect(x+14+i*(bw-28)/3,top+46,(bw-50)/3,26)}c.fillStyle='#0a0604';x+=bw+6}
+  c.fillStyle='#070403';c.fillRect(x0,615,w,465);
+  const L=[];[[300,40],[380,30],[460,24]].forEach(([y0,sag],row)=>{for(let i=0;i<=8;i++){const t=i/8,lx=x0+t*w,ly=y0+Math.sin(t*Math.PI)*sag+row*4;L.push([lx,ly,row])}});
+  c.strokeStyle='rgba(80,50,30,.6)';c.lineWidth=1;
+  L.forEach(([lx,ly,row])=>{const s=1-row*.25;glow(c,lx,ly,46*s,'rgba(255,150,50,A)',.55);c.fillStyle='#ffb35c';c.beginPath();c.ellipse(lx,ly,11*s,14*s,0,0,7);c.fill();c.fillStyle='rgba(255,230,180,.9)';c.beginPath();c.ellipse(lx,ly,5*s,7*s,0,0,7);c.fill();
+    for(let y=640;y<H;y+=6+r()*8){const a=.28*(1-(y-640)/440)*s;c.fillStyle=`rgba(255,160,70,${a})`;const ww=6+r()*22;c.fillRect(lx-ww/2+Math.sin(y*.08)*6,y,ww,1.4)}});
+}
+async function f2(){
+  const c=cv(0);const fns=[sceneYellow,sceneJade,sceneBlue,sceneAmber];
+  fns.forEach((fn,i)=>{c.save();c.beginPath();c.rect(i*480,0,480,H);c.clip();fn(c,i*480,480);c.restore()});
+  let g=c.createLinearGradient(0,700,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.85)');c.fillStyle=g;c.fillRect(0,700,W,380);
+  g=c.createLinearGradient(0,0,0,300);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,300);
+  c.fillStyle='rgba(201,160,99,.75)';[480,960,1440].forEach(x=>c.fillRect(x-.5,0,1,H));
+  c.save();c.globalCompositeOperation='lighter';
+  for(let k=0;k<9;k++){c.strokeStyle=`rgba(214,178,118,${k==4?.95:.16})`;c.lineWidth=k==4?2:1;c.shadowColor='rgba(226,192,138,.9)';c.shadowBlur=k==4?14:0;c.beginPath();
+    for(let x=0;x<=W;x+=6){const u=x/W,y=820+Math.sin(u*Math.PI*3.2+.6)*34*(1-u*.6)+(k-4)*7*(1-sm(.6,1,u));x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  c.restore();
+  const cities=[['兰州','黄河之阔','黄河 · 落日航拍'],['丽水','瓯江之碧','瓯江 · 晨雾行舟'],['杭州','钱塘之潮','钱塘 · 一线大潮'],['南京','秦淮之柔','秦淮 · 夜色灯影']];
+  cities.forEach(([city,river,shot],i)=>{const x=i*480;
+    el('div',`left:${x+58}px;top:96px;z-index:10;writing-mode:vertical-rl;font:150px/1 BR;color:${PAPER};text-shadow:0 4px 30px rgba(0,0,0,.6)`,city);
+    el('div',`left:${x+232}px;top:112px;z-index:10;writing-mode:vertical-rl;font:28px S5;letter-spacing:.42em;color:rgba(244,239,230,.88);text-shadow:0 2px 12px rgba(0,0,0,.7)`,river);
+    el('div',`left:${x+380}px;top:60px;z-index:10;font:15px O3;letter-spacing:.3em;color:rgba(244,239,230,.55)`,`0${i+1}/04`);
+    aiTag(x+40,722,shot);
+  });
+  el('div',`left:0;width:${W}px;top:900px;z-index:10;text-align:center;font:64px S9;letter-spacing:.5em;text-indent:.5em;color:${PAPER};text-shadow:0 0 40px rgba(0,0,0,.8)`,'四水汇流<span style="color:'+GOLD+';margin:0 .2em">·</span>合力成潮');
+  slate('源 · 四水　0:30');
+}
+
+// ---- F3 流「2026」06.05 乔迁 · 品牌焕新 ----
+async function f3(){
+  const c=cv(0);let g=c.createRadialGradient(540,560,0,540,560,1100);g.addColorStop(0,'#2a1410');g.addColorStop(.5,'#120c0a');g.addColorStop(1,'#060404');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const ex=540,ey=560,R=285;
+  c.save();c.globalCompositeOperation='lighter';for(let i=0;i<48;i++){const t=i/48*Math.PI*2;g=c.createLinearGradient(ex,ey,ex+Math.cos(t)*900,ey+Math.sin(t)*900);g.addColorStop(0,'rgba(255,60,40,.0)');g.addColorStop(.35,`rgba(255,80,50,${i%2?.035:.06})`);g.addColorStop(1,'rgba(255,80,50,0)');c.fillStyle=g;c.beginPath();c.moveTo(ex,ey);c.arc(ex,ey,900,t-.025,t+.025);c.fill()}c.restore();
+  dial(c,ex,ey,R,.28);
+  const P=emPath(ex,ey,R);
+  c.save();c.shadowColor='rgba(255,20,20,.55)';c.shadowBlur=80;g=c.createLinearGradient(ex-R,ey-R,ex+R,ey+R);g.addColorStop(0,'#ff3528');g.addColorStop(.45,RED);g.addColorStop(1,'#7c0008');c.fillStyle=g;c.fill(P,'evenodd');c.restore();
+  c.save();c.clip(P,'evenodd');g=c.createLinearGradient(ex-R,ey-R*1.1,ex+R*.2,ey+R*.3);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.48,'rgba(255,240,220,0)');g.addColorStop(.52,'rgba(255,240,220,.38)');g.addColorStop(.58,'rgba(255,240,220,0)');c.fillStyle=g;c.fillRect(ex-R,ey-R,2*R,2*R);c.restore();
+  el('div',`left:${ex-400}px;width:800px;top:948px;z-index:10;text-align:center;font:25px S5;letter-spacing:.32em;color:${GOLD}`,'文化为魂 · 科技为翼 · 平台为基');
+  el('div',`left:1000px;top:150px;z-index:10;font:112px/1 O3;letter-spacing:.06em;color:${GOLD}`,'06.05');
+  el('div',`left:1004px;top:290px;z-index:10;font:66px/1 S9;letter-spacing:.12em;color:${PAPER}`,'乔迁盛典 · 品牌焕新');
+  el('div',`left:1006px;top:380px;z-index:10;font:26px S5;letter-spacing:.24em;color:var(--dim)`,'杭州 · 华润杭曜置地中心 · 自有总部');
+  const card=el('div',`left:1000px;top:448px;width:820px;height:440px;z-index:10;perspective:1600px`);
+  const tilt=el('div',`position:relative;width:100%;height:100%;transform:rotateY(-9deg);transform-origin:left center`,null,card);
+  el('div',`position:absolute;inset:0;background:url(img/move_launch.jpg) center 38%/cover;box-shadow:0 40px 90px rgba(0,0,0,.6);filter:contrast(1.05) saturate(.92)`,null,tilt);
+  [[0,0],[1,0],[0,1],[1,1]].forEach(([rx,by])=>el('div',`position:absolute;${rx?'right':'left'}:-14px;${by?'bottom':'top'}:-14px;width:34px;height:34px;border:0 solid ${RED};border-${by?'bottom':'top'}-width:2px;border-${rx?'right':'left'}-width:2px`,null,tilt));
+  el('div',`left:1020px;top:842px;z-index:12;font:15px S5;letter-spacing:.2em;color:rgba(244,239,230,.85);background:rgba(0,0,0,.45);padding:5px 10px`,'实拍 · 2026.06.05');
+  const chips=['潮启','潮力','潮行','潮星','潮聚'];
+  chips.forEach((t,i)=>el('div',`left:${1000+i*166}px;top:930px;width:150px;height:58px;z-index:10;background:${i==0?RED:'transparent'};border:1.5px solid ${RED};display:flex;align-items:center;justify-content:center;font:28px S9;letter-spacing:.24em;text-indent:.24em;color:${PAPER}`,t));
+  timeline(6);slate('流 · 2026　1:04');
+}
+
+// ---- F4 流「2026」07.29 南京环北 ----
+async function f4(){
+  const c=cv(0);c.fillStyle='#0c0908';c.fillRect(0,0,W,H);
+  let g=c.createRadialGradient(400,600,0,400,600,800);g.addColorStop(0,'rgba(120,20,14,.35)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  el('div',`left:760px;top:180px;width:1080px;height:720px;z-index:5;background:url(img/nj_runway.jpg) center/cover;filter:contrast(1.08) saturate(1.02) brightness(.95);box-shadow:0 40px 100px rgba(0,0,0,.7)`);
+  el('div',`left:760px;top:180px;width:1080px;height:720px;z-index:6;background:linear-gradient(90deg,rgba(12,9,8,.65),rgba(12,9,8,0) 22%)`);
+  const sv=`<svg width="1140" height="780"><g fill="none" stroke="${GOLD}" stroke-width="1.2" opacity=".7"><path d="M0 40V0H40M1100 0H1140V40M1140 740V780H1100M40 780H0V740"/></g><g stroke="rgba(244,239,230,.35)">${Array.from({length:37},(_,i)=>`<line x1="${30+i*30}" y1="772" x2="${30+i*30}" y2="${i%5?776:780}"/>`).join('')}</g></svg>`;
+  el('div',`left:730px;top:150px;z-index:7`,sv);
+  el('div',`left:1600px;top:118px;z-index:8;font:16px O3;letter-spacing:.3em;color:rgba(244,239,230,.55)`,'No.07 / 12');
+  el('div',`left:790px;top:860px;z-index:8;font:15px S5;letter-spacing:.2em;color:rgba(244,239,230,.85);background:rgba(0,0,0,.45);padding:5px 10px`,'实拍 · 颁奖盛典 · 老门东');
+  el('div',`left:110px;top:158px;z-index:10;font:100px/1 O3;letter-spacing:.06em;color:${GOLD}`,'07.29');
+  el('div',`left:112px;top:285px;z-index:10;font:44px/1.32 S9;letter-spacing:.1em;color:${PAPER}`,'南京环北<br>首届高校服装设计大赛');
+  el('div',`left:112px;top:470px;width:600px;height:1px;z-index:10;background:linear-gradient(90deg,${GOLD},rgba(201,160,99,0))`);
+  el('div',`left:96px;top:478px;z-index:10;font:300px/1 O6;letter-spacing:-.02em;color:${PAPER};text-shadow:0 10px 60px rgba(215,0,15,.35)`,'187');
+  el('div',`left:112px;top:780px;z-index:10;display:flex;align-items:center;gap:16px;font:40px S9;letter-spacing:.2em;color:${PAPER}`,`<i style="width:10px;height:40px;background:${RED};display:inline-block"></i>名设计学子`);
+  const stats=[['38','组','AI＋国潮原创成衣'],['21','所','高校 · 来自 7 省'],['4.4','万','人次直播观看']];
+  stats.forEach(([n,u,l],i)=>el('div',`left:${112+i*205}px;top:870px;width:190px;z-index:10;border-top:1px solid rgba(244,239,230,.25);padding-top:14px`,`<div style="font:58px/1 O6;color:${PAPER}">${n}<span style="font:26px S9;color:${GOLD};margin-left:6px">${u}</span></div><div style="font:18px S5;letter-spacing:.06em;color:var(--dim);margin-top:10px;white-space:nowrap">${l}</div>`));
+  timeline(7);slate('流 · 2026　1:20');
+}
+
+// ---- F5 汇「人」 photo mosaic → emblem ----
+async function f5(){
+  const ims=await Promise.all(['img/hq_group.jpg','img/move_launch.jpg','img/zstu_sign.jpg','img/nj_runway.jpg'].map(loadImg));
+  const reg=[[40,300,1230,720],[50,340,1220,720],[20,260,1240,720],[300,400,980,650]];
+  const c=cv(0);c.fillStyle='#0a0807';c.fillRect(0,0,W,H);
+  const ts=30,cx=960,cy=492,R=400,P=emPath(cx,cy,R),r=rng(11);
+  const pick=()=>{const k=Math.floor(r()*4),g=reg[k],cw=50+r()*80;return[ims[k],g[0]+r()*(g[2]-g[0]-cw),g[1]+r()*(g[3]-g[1]-cw),cw]};
+  for(let j=0;j<36;j++)for(let i=0;i<64;i++){const x=i*ts,y=j*ts,inside=c.isPointInPath(P,x+ts/2,y+ts/2,'evenodd');const [im,sx,sy,cw]=pick();
+    if(inside){const col=r()<.12;if(col){c.drawImage(im,sx,sy,cw,cw,x+1,y+1,ts-2,ts-2)}else{const v=r();c.fillStyle=v<.5?RED:(v<.8?'#B8000D':'#EC1C24');c.fillRect(x+1,y+1,ts-2,ts-2);c.save();c.globalCompositeOperation='soft-light';c.globalAlpha=.9;c.filter='grayscale(1) contrast(1.3)';c.drawImage(im,sx,sy,cw,cw,x+1,y+1,ts-2,ts-2);c.restore()}}
+    else{const d=Math.hypot(x+15-cx,y+15-cy),p=Math.max(0,1-(d-R)/760);if(r()<p*.45){c.save();c.globalAlpha=.05+.11*p;c.filter='grayscale(1)';c.drawImage(im,sx,sy,cw,cw,x+1,y+1,ts-2,ts-2);c.restore()}}}
+  const heads=[[117,385],[220,420],[325,395],[425,395],[518,395],[615,395],[720,395],[810,410],[890,395],[960,380],[1045,365],[1145,375]];
+  const face=()=>{const [hx,hy]=heads[Math.floor(r()*heads.length)];return[ims[1],hx-60,hy-35,120]};
+  // a few lit-up portraits inside the mark
+  [[13,6],[34,4],[27,17],[40,21],[22,26],[17,13]].forEach(([i,j])=>{const x=i*ts,y=j*ts;if(!c.isPointInPath(P,x+45,y+45,'evenodd'))return;const [im,sx,sy,cw]=face();c.save();c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=30;c.drawImage(im,sx,sy,cw,cw,x+1,y+1,88,88);c.restore();c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(x+1,y+1,88,88)});
+  // tiles still flying in
+  for(let k=0;k<26;k++){const t=r()*Math.PI*2,d=R*1.12+r()*380,x=cx+Math.cos(t)*d*1.35,y=cy+Math.sin(t)*d*.92;if(y<20||y>860||(x>1380&&y<190))continue;const s=34+r()*70,[im,sx,sy,cw]=face();
+    const tx=cx+Math.cos(t)*R*.8,ty=cy+Math.sin(t)*R*.8;const g=c.createLinearGradient(x,y,x+(tx-x)*.35,y+(ty-y)*.35);g.addColorStop(0,'rgba(201,160,99,.45)');g.addColorStop(1,'rgba(201,160,99,0)');c.strokeStyle=g;c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(x-(tx-x)*.3,y-(ty-y)*.3);c.stroke();
+    c.save();c.translate(x,y);c.rotate((r()-.5)*.6);c.globalAlpha=.55+r()*.4;c.drawImage(im,sx,sy,cw,cw,-s/2,-s/2,s,s);c.restore()}
+  let g=c.createLinearGradient(0,860,0,H);g.addColorStop(0,'rgba(10,8,7,0)');g.addColorStop(.5,'rgba(10,8,7,.85)');g.addColorStop(1,'rgba(10,8,7,.95)');c.fillStyle=g;c.fillRect(0,860,W,220);
+  el('div',`left:0;width:${W}px;top:948px;z-index:10;text-align:center;font:54px S9;letter-spacing:.38em;text-indent:.38em;color:${PAPER}`,'每一个数字背后，都是你');
+  aiTag(1450,56,'全体员工照片拼成新徽标','示意');
+  el('div',`left:1450px;top:116px;z-index:10;font:15px O3;letter-spacing:.3em;color:rgba(244,239,230,.5)`,'2 304 TILES');
+  slate('汇 · 人　2:10');
+}
+
+// ---- F6 潮「2027」 ----
+async function f6(){
+  const c=cv(0);let g=c.createRadialGradient(960,600,0,960,600,1200);g.addColorStop(0,'#1b0f0c');g.addColorStop(.5,'#0a0706');g.addColorStop(1,'#020101');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.save();c.globalCompositeOperation='lighter';
+  const cols=[[214,170,105],[90,176,150],[80,150,225],[240,150,60]],starts=[150,380,820,1010],yc=610,r=rng(3);
+  for(let b=0;b<4;b++)for(let i=0;i<85;i++){const off=(r()-.5)*110,ph=r()*6.28,fr=.003+r()*.004,amp=8+r()*26,o2=(r()-.5)*1,lw=r()<.1?2:1;
+    const [R_,G_,B_]=cols[b];g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,`rgba(${R_},${G_},${B_},0)`);g.addColorStop(.12,`rgba(${R_},${G_},${B_},.13)`);g.addColorStop(.42,'rgba(255,80,60,.16)');g.addColorStop(.62,'rgba(255,215,190,.13)');g.addColorStop(1,'rgba(255,90,70,.02)');
+    c.strokeStyle=g;c.lineWidth=lw;c.beginPath();
+    for(let x=-10;x<=W+10;x+=6){const u=x/W,s=sm(.02,.44,u),y0=starts[b]+off,spread=18+330*sm(.5,1,u)*(.4+.6*Math.abs(o2)*2),y1=yc+o2*spread,crest=-300*Math.exp(-Math.pow((u-.83)/.12,2))*(.55+.45*(o2+.5));
+      const y=y0+(y1-y0)*s+crest+Math.sin(x*fr+ph)*amp*(1-s*.7);x>-10?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  for(let i=0;i<900;i++){const u=.62+r()*.38,x=u*W,base=yc-300*Math.exp(-Math.pow((u-.83)/.12,2)),y=base-Math.pow(r(),2)*220+(r()-.3)*60;c.fillStyle=`rgba(255,${200+r()*55|0},${180+r()*60|0},${.1+r()*.5})`;c.beginPath();c.arc(x,y,.5+r()*1.6,0,7);c.fill()}
+  glow(c,960,610,520,'rgba(255,60,40,A)',.16);
+  c.restore();
+  g=c.createRadialGradient(960,420,0,960,420,420);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  el('div',`left:0;width:${W}px;top:86px;z-index:10;display:flex;justify-content:center;align-items:center;gap:18px;font:24px S5;letter-spacing:.42em;color:rgba(244,239,230,.86)`,`${emSVG(40,RED)}<span>丽尚国潮 · 2027 年会</span>`);
+  el('div',`left:0;width:${W}px;top:190px;z-index:10;text-align:center;font:300px/1 BR;letter-spacing:.06em;color:${PAPER};text-shadow:0 0 50px rgba(255,40,30,.45),0 6px 30px rgba(0,0,0,.6)`,'潮涌');
+  el('div',`left:0;width:${W}px;top:666px;z-index:10;text-align:center;font:118px/1 O3;letter-spacing:.62em;text-indent:.62em;color:${GOLD};text-shadow:0 0 40px rgba(0,0,0,.8)`,'2027');
+  const gl=L.slogan.chars,h=62,gap=10;let svg='';gl.forEach((ch,i)=>{svg+=`<g transform="translate(${i*(h+gap)},0) scale(${h/800})"><path d="${ch.d}" fill="${PAPER}" fill-rule="evenodd"/></g>`});
+  el('div',`left:${(W-(gl.length*(h+gap)-gap))/2}px;top:850px;z-index:10;opacity:.92`,`<svg width="${gl.length*(h+gap)}" height="${h}">${svg}</svg>`);
+  el('div',`left:0;width:${W}px;top:940px;z-index:10;text-align:center;font:15px O3;letter-spacing:.5em;color:rgba(201,160,99,.6)`,'LISHANG GUOCHAO · ANNUAL GALA 2027');
+  slate('潮 · 2027　2:42　（主题字「潮涌」为提案，可替换为年会主题）');
+}
+
+(async()=>{
+  await [f1,f2,f3,f4,f5,f6][F-1]();
+  finish();
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>i.onload=r)));
+  await new Promise(r=>setTimeout(r,200));
+  window.__ready=true;
+})();
+</script></body></html>
