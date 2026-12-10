@@ -630,58 +630,100 @@ function fireworks(t) {
     });
   });
 }
-const GLIT = (() => { const r = rng(48); return Array.from({ length: 110 }, () => ({ x: r() * W, y: r() * H, s: 1 + r() * 3, v: 10 + r() * 30, ph: r() * 6.28 })); })();
-// silk ribbon: a twisting band along a travelling wave; red face / teal back, gold edges (after the invitation's ribbons)
-function ribbon(t, x0, y0, len, rise, w0, ph, a) {
-  if (a <= 0) return; const n = 70, tt = t - c.boom, pts = [];
-  for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + u * len, y = y0 - rise * u + 38 * Math.sin(u * 5.2 + tt * 1.6 + ph) + 16 * Math.sin(u * 11 + tt * 2.3 + ph); const tw = Math.cos(u * 6.5 + tt * 1.9 + ph), w = 34 * w0 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * tw; pts.push([x, y, w, tw]); }
-  X.save(); X.globalAlpha = a;
-  for (let i = 0; i < n; i++) { const [x1, y1, w1, t1] = pts[i], [x2, y2, w2] = pts[i + 1]; X.fillStyle = t1 >= 0 ? `rgb(${200 + 30 * t1 | 0},${40 + 30 * t1 | 0},${30})` : `rgb(${40},${120 - 40 * t1 | 0},${118 - 30 * t1 | 0})`; X.beginPath(); X.moveTo(x1, y1 - w1); X.lineTo(x2, y2 - w2); X.lineTo(x2, y2 + w2); X.lineTo(x1, y1 + w1); X.closePath(); X.fill(); }
-  X.strokeStyle = 'rgba(214,160,60,.9)'; X.lineWidth = 1.6; [-1, 1].forEach(sd => { X.beginPath(); pts.forEach(([x, y, w], i) => i ? X.lineTo(x, y + sd * w) : X.moveTo(x, y + sd * w)); X.stroke(); });
+// the finale is the client KV itself (kv_layers.js, split by tools/kv_layers.py): plate + 8 title characters +
+// subtitle / HAPPY NEW YEAR / wordmark, assembled on the beat; from c.hold the frame is exactly the KV.
+const GLIT = (() => { const r = rng(48); return Array.from({ length: 90 }, () => ({ x: r() * W, y: r() * H, s: 1 + r() * 2.4, v: 12 + r() * 30, ph: r() * 6.28 })); })();
+const STARS = (() => { const r = rng(4802); return Array.from({ length: 28 }, () => ({ x: 40 + r() * 1840, y: 40 + r() * 1000, s: 8 + r() * 16, f: 1.2 + r() * 2.2, ph: r() * 6.28 })); })();
+const DUSTB = (() => { const r = rng(4803); return Array.from({ length: 8 }, () => Array.from({ length: 22 }, () => ({ th: r() * 6.28, v: 110 + r() * 220, s: 1.2 + r() * 2.4 }))); })();
+const KI = { chars: [] }; let TLC = null, SHC = null, FXC = null;
+function lay(img, L, o) {                                    // a KV layer at its own KV position, scaled about its centre
+  const a = o.a ?? 1; if (!(a > 0.003)) return;
+  const cx = L.cx ?? L.x + L.w / 2, cy = L.cy ?? L.y + L.h / 2, k = o.k ?? 1, kx = o.kx ?? 1;
+  X.save(); X.globalAlpha = a; blurTo(o.bl || 0);
+  if (o.sh) { X.shadowColor = o.sh[0]; X.shadowBlur = o.sh[1]; X.shadowOffsetY = o.sh[2]; }
+  X.translate(cx + (o.dx || 0), cy + (o.dy || 0)); X.scale(k * kx, k); X.translate(-cx, -cy);
+  X.drawImage(img, 0, 0, L.w, L.h, L.x, L.y, L.w, L.h); X.restore();
+}
+function wipe(img, L, w, o) {                                // soft left-to-right reveal of a layer
+  if (w >= 1) return lay(img, L, o);
+  const pad = 60, g = FXC.getContext('2d'), cw = L.w + 2 * pad, ch = L.h + 2 * pad;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, FXC.width, FXC.height);
+  g.drawImage(img, pad, pad); g.globalCompositeOperation = 'destination-in';
+  const e = 140, xw = pad + mix(-e, L.w + e, w), gr = g.createLinearGradient(xw - e, 0, xw, 0);
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  lay(FXC, { x: L.x - pad, y: L.y - pad, w: cw, h: ch }, o);
+}
+function star(x, y, s, a) {
+  if (a <= 0.01) return; glow(X, x, y, s * 1.3, '255,236,190', a * .45);
+  X.fillStyle = `rgba(255,250,232,${a})`; X.beginPath(); X.moveTo(x, y - s);
+  X.quadraticCurveTo(x, y, x + s, y); X.quadraticCurveTo(x, y, x, y + s); X.quadraticCurveTo(x, y, x - s, y); X.quadraticCurveTo(x, y, x, y - s); X.fill();
+}
+function beams(t, a) {                                       // slow diagonal light bands, like the KV's own light streaks
+  if (a <= 0) return; const tb = t - c.boom;
+  X.save(); X.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 3; i++) {
+    const u = ((tb * 60 + i * 760) % 2280) - 380, wd = 140 + 90 * i;
+    X.save(); X.translate(u, 0); X.rotate(-0.62);
+    const gr = X.createLinearGradient(-wd, 0, wd, 0); gr.addColorStop(0, 'rgba(255,236,190,0)'); gr.addColorStop(.5, `rgba(255,236,190,${(.17 - .035 * i) * a})`); gr.addColorStop(1, 'rgba(255,236,190,0)');
+    X.fillStyle = gr; X.fillRect(-wd, -900, 2 * wd, 3200); X.restore();
+  }
   X.restore();
+}
+function sheen(t) {                                          // a light pass across the red title, masked by its alpha
+  c.sheen.forEach(T => {
+    const sp = P(t, T, T + 1.0, E.cubicInOut); if (sp <= 0 || sp >= 1) return;
+    const g = SHC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 960, 720); g.drawImage(TLC, 0, 0);
+    g.globalCompositeOperation = 'source-in'; const sx = mix(-200, 1150, sp), gr = g.createLinearGradient(sx - 120, 220, sx + 120, 640);
+    gr.addColorStop(0, 'rgba(255,240,205,0)'); gr.addColorStop(.5, 'rgba(255,236,196,.8)'); gr.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 960, 720);
+    X.save(); X.globalCompositeOperation = 'lighter'; X.globalAlpha = .42 * Math.sin(Math.PI * sp); X.drawImage(SHC, 0, 0); X.restore();
+  });
 }
 function S5u(t) {
   if (t < c.boom) return;
-  const push = mix(1, 1.035, P(t, c.boom + 0.4, DUR, E.sineInOut));
-  let g = X.createRadialGradient(960, 480, 0, 960, 520, 1250); g.addColorStop(0, '#FFF9EC'); g.addColorStop(.45, '#F7E8CB'); g.addColorStop(1, '#E6C891'); X.fillStyle = g; X.fillRect(0, 0, W, H);
-  X.save(); X.translate(960, 540); X.scale(push, push); X.translate(-960, -540);
-  // ghost 2027
-  const gp = P(t, c.boom, c.boom + 1.2, E.expoOut);
-  txt('2027', 990, 700 + 40 * (1 - gp), { f: '640px BR', a: .55 * gp, bl: 3, c: 'rgba(255,253,246,1)', k: mix(1.1, 1, gp) });
-  X.save(); X.globalCompositeOperation = 'multiply'; txt('2027', 990, 700 + 40 * (1 - gp), { f: '640px BR', a: .22 * gp, bl: 6, c: '#E9C98E', k: mix(1.1, 1, gp) }); X.restore();
-  // warm light rays
-  X.save(); for (let i = 0; i < 36; i++) { const th = i / 36 * Math.PI * 2 + (t - c.boom) * .03; const gr = X.createLinearGradient(960, 420, 960 + Math.cos(th) * 1300, 420 + Math.sin(th) * 1300); gr.addColorStop(0, 'rgba(255,214,140,0)'); gr.addColorStop(.25, `rgba(255,206,130,${(i % 2 ? .10 : .16) * gp})`); gr.addColorStop(1, 'rgba(255,206,130,0)'); X.fillStyle = gr; X.beginPath(); X.moveTo(960, 420); X.arc(960, 420, 1300, th - .03, th + .03); X.fill(); } X.restore();
-  ribbon(t, -120, 300, 900, 120, 1.0, 0, gp); ribbon(t, 1180, 930, 900, -150, 1.0, 2.1, gp);
-  // glitter
-  GLIT.forEach(d => { const y = ((d.y - d.v * (t - c.boom)) % H + H) % H, tw_ = .5 + .5 * Math.sin(t * 3 + d.ph); X.fillStyle = `rgba(214,160,60,${.5 * tw_ * gp})`; X.beginPath(); X.arc(d.x + Math.sin(t * .5 + d.ph) * 14, y, d.s * tw_, 0, 7); X.fill(); });
-  fireworks(t);
-  // 丽耀山河 / 羊载鸿猷 in the invitation's red
-  const s = 0.36, ox = 960 - (KV.w / 2) * s, oy = 120;
-  [c.kv1, c.kv2].forEach((TT, row) => TT.forEach((T, j) => {
-    const i = row * 4 + j; if (t < T) return; const p = P(t, T, T + 0.45, E.expoOut);
-    kvChar(i, mix(1.6, 1, p), P(t, T, T + 0.06), 18 * (1 - p), KV.red, ox, oy, s, ['rgba(140,50,20,.28)', 18, 6]);
-  }));
-  // sheen across the title
-  c.sheen.forEach(T => {
-    const sp = P(t, T, T + 0.9, E.cubicInOut); if (sp <= 0 || sp >= 1) return;
-    X.save(); X.translate(ox, oy); X.scale(s, s); const clip = new Path2D(); kvP.forEach(p => clip.addPath(p)); X.clip(clip, 'evenodd');
-    const sx = mix(-400, KV.w + 400, sp), sg = X.createLinearGradient(sx - 260, 0, sx + 260, 400); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,236,200,.55)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = sg; X.fillRect(0, 0, KV.w, KV.h); X.restore();
-  });
-  // 丽尚国潮2027年会盛典
-  const eg = EN(t, c.gala, .6), ee = EN(t, c.galaEn, .6), el = EN(t, c.logo, .6);
-  txt('丽尚国潮 2027 年会盛典', 960, 810 + 24 * (1 - eg.p), { f: '54px S9', ls: 10, a: eg.a, bl: eg.bl, c: COL.ink });
-  X.save(); X.globalAlpha = eg.a; [[-1, 520], [1, 520]].forEach(([sd, d]) => { const gr = X.createLinearGradient(960 + sd * 330, 0, 960 + sd * (330 + 160), 0); gr.addColorStop(0, 'rgba(176,128,60,.8)'); gr.addColorStop(1, 'rgba(176,128,60,0)'); X.fillStyle = gr; const x0 = Math.min(960 + sd * 330, 960 + sd * 490); X.fillRect(x0, 792, 160 * eg.p, 1.5); }); X.restore();
-  txt('LISHANG GUOCHAO  ·  ANNUAL GALA 2027', 960, 862 + 20 * (1 - ee.p), { f: '20px O3', ls: 10, a: ee.a, bl: ee.bl, c: '#A8783C' });
-  if (el.a > 0) {
-    X.save(); X.globalAlpha = el.a; blurTo(el.bl); X.translate(0, 18 * (1 - el.p));
-    const eh = 64, ew = 2083 * (54 / 463), total = eh + 22 + ew, x0 = 960 - total / 2;
-    X.save(); emAt(x0 + eh / 2, 962, eh / 2 * 928 / 928); X.fillStyle = COL.red; X.fill(emP, 'evenodd'); X.restore();
-    X.save(); X.translate(x0 + eh + 22, 962 - 27); X.scale(54 / 463, 54 / 463); X.fillStyle = COL.wm; X.fill(wmP, 'evenodd'); X.fillStyle = COL.red; X.fill(flP); X.restore();
-    X.restore();
-  }
+  if (t >= c.hold) { X.drawImage(KI.full, 0, 0, W, H); return; }
+  const tb = t - c.boom, rest = Math.pow(1 - P(t, c.boom, c.hold), 2.2);
+  const fade = 1 - P(t, c.hold - 0.6, c.hold, E.sineInOut), TT = [...c.kv1, ...c.kv2];
+  let shk = 0; TT.forEach((T, i) => shk += kick(t, T, .09) * (i >= 4 ? 1.6 : 1));
+  const sr = rng(Math.floor(t * FPS) * 31 + 5), sx = (sr() - .5) * 8 * shk, sy = (sr() - .5) * 8 * shk;
+  // plate plane: slow settle 1.17 -> 1.0 (punch at the boom), fireworks, subtitle, HAPPY NEW YEAR, wordmark
+  const Z = 1 + 0.10 * rest + 0.07 * (1 - P(t, c.boom, c.boom + 0.9, E.expoOut));
+  X.save(); X.translate(960 + sx, 540 + sy); X.scale(Z, Z); X.translate(-960, -540);
+  X.drawImage(KI.plate, 0, 0, W, H);
+  beams(t, fade * P(t, c.boom, c.boom + 1.5));
+  X.save(); X.globalAlpha = fade; fireworks(t); X.restore();
+  X.save(); X.globalCompositeOperation = 'lighter'; TT.forEach((T, i) => { const L = KVL.chars[i]; glow(X, L.cx, L.cy, 240, '255,214,150', .22 * kick(t, T + 0.05, .28)); }); X.restore();
+  const eg = EN(t, c.gala, .7), ee = EN(t, c.galaEn, .7), el = EN(t, c.logo, .7);
+  if (eg.on) wipe(KI.sub, KVL.sub, P(t, c.gala, c.gala + 0.8, E.cubicOut), { a: eg.a, bl: eg.bl * .5, dy: 14 * (1 - eg.p) });
+  lay(KI.en, KVL.en, { a: ee.a, bl: ee.bl * .5, kx: mix(1.3, 1, ee.p) });
+  lay(KI.logo, KVL.logo, { a: el.a, bl: el.bl * .6, k: mix(.84, 1, el.p), dy: 14 * (1 - el.p) });
+  const fk = kick(t, c.logo + 0.25, .45); if (fk > .01) { X.save(); X.globalCompositeOperation = 'lighter'; star(KVL.logo.x + 123, KVL.logo.y + 33, 30 * fk, .9 * fk); X.restore(); }
   X.restore();
-  // flash from the countdown
-  const fl = 1 - P(t, c.boom, c.boom + 0.7, E.expoOut); if (fl > 0) { X.fillStyle = `rgba(255,252,244,${fl})`; X.fillRect(0, 0, W, H); }
+  // title plane (a touch more parallax): 丽耀山河 slams on the boom, 羊载鸿猷 on the next bar
+  const Zt = 1 + 0.16 * rest + 0.10 * (1 - P(t, c.boom, c.boom + 0.9, E.expoOut));
+  X.save(); X.translate(470 + sx * 1.5, 450 + sy * 1.5); X.scale(Zt, Zt); X.translate(-470, -450);
+  KVL.chars.forEach((L, i) => {
+    const T = TT[i]; if (t < T) return;
+    const p = P(t, T, T + 0.45, E.expoOut), p2 = P(t, T, T + 1.4, E.cubicOut);
+    lay(KI.chars[i], L, { a: P(t, T, T + 0.06), bl: 18 * (1 - p), k: mix(1.7, 1, p), dy: -24 * (1 - p), sh: [`rgba(120,36,10,${(.4 * (1 - p2)).toFixed(3)})`, 26 * (1 - p2) + 2, 16 * (1 - p2)] });
+  });
+  sheen(t);
+  X.save(); X.globalCompositeOperation = 'lighter';
+  KVL.chars.forEach((L, i) => {
+    const tau = t - TT[i] - 0.05; if (tau < 0 || tau > 0.9) return; const a = Math.pow(1 - tau / .9, 1.5);
+    DUSTB[i].forEach(d => { const rr = d.v * (1 - Math.exp(-tau / .18)); X.fillStyle = `rgba(255,236,190,${a})`; X.beginPath(); X.arc(L.cx + Math.cos(d.th) * (rr + L.w * .35), L.cy + Math.sin(d.th) * (rr + L.h * .35) + 30 * tau * tau, d.s * (1 - tau * .6), 0, 7); X.fill(); });
+  });
+  X.restore();
+  const rk = t - c.kv2[0]; if (rk >= 0 && rk < 1) { X.save(); X.strokeStyle = `rgba(255,246,220,${.8 * (1 - rk)})`; X.lineWidth = 3 * (1 - rk) + .5; X.beginPath(); X.arc(470, 450, 120 + 900 * E.expoOut(rk), 0, 7); X.stroke(); X.restore(); }
+  X.restore();
+  // screen space: rising gold dust + twinkling four-point glints
+  const ga = fade * P(t, c.boom + 0.2, c.boom + 1.2);
+  X.save(); X.globalCompositeOperation = 'lighter';
+  GLIT.forEach(d => { const y = ((d.y - d.v * tb) % H + H) % H, tw_ = .5 + .5 * Math.sin(t * 3 + d.ph); X.fillStyle = `rgba(255,228,165,${.55 * tw_ * ga})`; X.beginPath(); X.arc(d.x + Math.sin(t * .5 + d.ph) * 14, y, d.s * tw_, 0, 7); X.fill(); });
+  STARS.forEach(s => star(s.x, s.y, s.s, ga * Math.pow(Math.max(0, Math.sin(t * s.f + s.ph)), 3)));
+  X.restore();
+  // flash from the countdown, then the hand-off to the untouched KV
+  const fl = 1 - P(t, c.boom, c.boom + 0.5, E.expoOut); if (fl > 0) { X.fillStyle = `rgba(255,252,244,${fl})`; X.fillRect(0, 0, W, H); }
+  const hk = P(t, c.hold - 0.6, c.hold, E.sineInOut); if (hk > 0) { X.save(); X.globalAlpha = hk; X.drawImage(KI.full, 0, 0, W, H); X.restore(); }
 }
 
 // ------------------------------------------------------------------ seek + readiness
@@ -690,7 +732,8 @@ window.__seek = async (t) => {
   X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none';
   X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
   S1u(t); S2u(t); S3u(t); S4u(t); S5u(t);
-  if (t < c.boom) { vignette(.55); grain(t, .2); } else { vignette(.22, '150,95,35'); grain(t, .09); }
+  if (t < c.boom) { vignette(.55); grain(t, .2); }
+  else if (t < c.hold) { const f = 1 - P(t, c.hold - 0.6, c.hold, E.sineInOut); if (f > 0) { vignette(.22 * f, '150,95,35'); grain(t, .09 * f); } }
 };
 window.__ready = (async () => {
   await new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r));
@@ -698,6 +741,11 @@ window.__ready = (async () => {
   await document.fonts.ready;
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = s; });
   [IMG.hq, IMG.move, IMG.nj, IMG.zstu] = await Promise.all(['img/hq_group.jpg', 'img/move_launch.jpg', 'img/nj_runway.jpg', 'img/zstu_sign.jpg'].map(load));
+  KI.plate = await load(KVL.plate); KI.full = await load(KVL.full);
+  KI.chars = await Promise.all(KVL.chars.map(L => load(L.src)));
+  [KI.sub, KI.en, KI.logo] = await Promise.all([KVL.sub, KVL.en, KVL.logo].map(L => load(L.src)));
+  TLC = document.createElement('canvas'); TLC.width = 960; TLC.height = 720; KVL.chars.forEach((L, i) => TLC.getContext('2d').drawImage(KI.chars[i], L.x, L.y));
+  SHC = document.createElement('canvas'); SHC.width = 960; SHC.height = 720; FXC = document.createElement('canvas'); FXC.width = 900; FXC.height = 300;
   buildGrain(); buildCities();
   // caption layout + a dive focus point that lies inside the red mark
   const f = '46px S5', ls = 19, w1 = tw('每一条江河，', f, ls), w2 = tw('都始于一滴水', f, ls);

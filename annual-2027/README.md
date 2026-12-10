@@ -9,12 +9,14 @@
 - 主题书法：`film/kv_title.js`，由 `tools/vectorize_kv.py` 从年会邀请函上描摹而来。仓库只保存这 8 个字的矢量，不存邀请函原图。
 - 配乐：`tools/score.py` 合成，`tools/master_audio.py` 做响度母带，结果是 `audio/score_master.wav`。
 - 照片：`film/img/` 下四张，取自仓库里的《丽尚国潮大事记》。
+- 结尾主视觉：`film/img/kv_final.jpg` 是公司提供的横版主视觉。`tools/kv_layers.py` 把它拆成底图、8 个书法字、副标题、HAPPY NEW YEAR 和标识几层（`film/img/kv_*`、`kvt_*`，位置写在 `film/kv_layers.js`），结尾按拍点逐层拼回。从 58 秒起直接显示原图。
 - **片中数据都取自大事记草稿，上屏前需要公司确认。**
 
 重新出片：
 
 ```bash
 ./tools/fetch_film_fonts.sh                                   # 只有改了片中文字才需要
+python3 tools/kv_layers.py <横版主视觉.png> film               # 只有换了主视觉才需要（需要 opencv-python-headless）
 python3 tools/score.py film/events.js audio/score_raw.wav
 python3 tools/master_audio.py audio/score_raw.wav audio/score_master.wav
 node <higgsfield-motion>/scripts/capture.mjs film/index.html <frames_dir> --mb 6 --mb-max 16 --workers 4 --clean
