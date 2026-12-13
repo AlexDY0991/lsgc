@@ -1,0 +1,88 @@
+{
+ "leifeng": {
+  "section": "x1",
+  "rc": 0,
+  "nodeId": "node_ktyqf8srd1",
+  "submitId": "07ae8a2b-8b12-4277-9099-f755f40cd77c",
+  "ok": true,
+  "error": null,
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "a4e8d9a7-5f1c-4276-873e-9d7a2a7a956d",
+   "25ed7349-019f-432c-95cb-7fed8626d22b"
+  ]
+ },
+ "santan": {
+  "section": "x2",
+  "rc": 0,
+  "nodeId": "node_jt9e37r0cs",
+  "submitId": "8fdeb4ef-497f-4577-acea-62709236a6fc",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "duanqiao": {
+  "section": "x4",
+  "rc": 0,
+  "nodeId": "node_6gw87yyy6n",
+  "submitId": "58f9b93b-60c4-4516-a244-9d4b1aee466a",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "zhonghua": {
+  "section": "x6",
+  "rc": 0,
+  "nodeId": "node_8qgh79qhpn",
+  "submitId": "7ac6394f-7c6c-4ef4-9bc2-30978f10d705",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "bailian": {
+  "section": "x7",
+  "rc": 0,
+  "nodeId": "node_b8p3933d1g",
+  "submitId": "44420af7-6289-40b6-9751-d957495eeb6f",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "lanyin": {
+  "section": "x7",
+  "rc": 0,
+  "nodeId": "node_7jhn4075qz",
+  "submitId": "d2e1fbe4-115f-4665-baa2-f501ee41f6c2",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "muqin": {
+  "section": "x8",
+  "rc": 0,
+  "nodeId": "node_vyazbzc5ft",
+  "submitId": "ea3b6da3-e2c2-45b1-95e3-570d1599f7f9",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "fazi": {
+  "section": "x8",
+  "rc": 0,
+  "nodeId": "node_p2ngwfg6fj",
+  "submitId": "0e90250b-1b16-482d-ab55-91c596a70ca0",
+  "ok": true,
+  "error": null,
+  "partial": null
+ },
+ "zhongshan": {
+  "section": "x9",
+  "rc": 0,
+  "nodeId": "node_nqsnc1q6mh",
+  "submitId": "4656aafc-cd43-4661-b0bd-1df714e43d17",
+  "ok": true,
+  "error": null,
+  "partial": null
+ }
+}

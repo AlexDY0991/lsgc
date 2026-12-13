@@ -1,0 +1,20 @@
+# Intermediate arrays and caches (all rebuilt by build/*.py)
+work/
+*.npy
+__pycache__/
+*.pyc
+
+# Large outputs that the build regenerates
+dist/full_scroll_*.png
+
+# Tile candidates that were not picked (still kept on the 即梦 canvas)
+assets/world/raw/A_v1_a.png
+assets/world/raw/B_v1_a.png
+assets/world/raw/C_v1_a.png
+assets/world/raw/D_v1_a.png
+assets/world/raw/E_v1_a.png
+assets/world/raw/F_v1_b.png
+assets/world/raw/G_v1_a.png
+assets/world/raw/H_v1_a.png
+assets/world/raw/I_v1_a.png
+assets/world/raw/J_v1_b.png

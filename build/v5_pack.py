@@ -1,0 +1,31 @@
+"""Write the paste-in scripts and previews for a built template (format identical to v4)."""
+import os, re, json, base64
+
+REC = "/home/user/lishang-dashiji/recover_v4_zip"
+
+
+def pack(tpl, sizes, files, out, ver):
+    reg = open(os.path.join(REC, "1_登记图片.txt"), encoding="utf-8").read()
+    need = {"%dx%d" % sizes[n]: n for n in sorted(sizes)}
+    reg = re.sub(r"var NEED=\{.*?\};", lambda m: "var NEED=" + json.dumps(need, ensure_ascii=False) + ";", reg, count=1, flags=re.S)
+    open(os.path.join(out, "1_登记图片.txt"), "w", encoding="utf-8").write(reg)
+
+    ins = open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read()
+    m = re.match(r'\(function\(\)\{var T=(".*?[^\\]");', ins, re.S)
+    ins = ins[:m.start(1)] + json.dumps(tpl, ensure_ascii=False) + ins[m.end(1):]
+    open(os.path.join(out, "2_插入正文.txt"), "w", encoding="utf-8").write(ins)
+
+    head = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<title>大事记长卷 %s 预览</title></head><body style="margin:0;background:#666;"><div style="width:375px;margin:20px auto;background:#fff;">' % ver)
+    tail = "</div></body></html>"
+    prev = re.sub(r"__IMG:([A-Za-z0-9_]+)__", lambda m: "图床图片/" + files[m.group(1)], tpl)
+    open(os.path.join(out, "preview.html"), "w", encoding="utf-8").write(head + prev + tail)
+
+    def inline(m):
+        p = os.path.join(out, "图床图片", files[m.group(1)])
+        ext = "png" if p.endswith(".png") else "jpeg"
+        return "data:image/%s;base64,%s" % (ext, base64.b64encode(open(p, "rb").read()).decode())
+    open(os.path.join(out, "预览_可直接打开.html"), "w", encoding="utf-8").write(head + re.sub(r"__IMG:([A-Za-z0-9_]+)__", inline, tpl) + tail)
+
+    fake = "https://mmbiz.qpic.cn/sz_mmbiz_png/" + "x" * 86 + "/640?wx_fmt=png&amp;from=appmsg"
+    open(os.path.join(out, "_sample.wechat.html"), "w", encoding="utf-8").write(re.sub(r"__IMG:[A-Za-z0-9_]+__", fake, tpl))
