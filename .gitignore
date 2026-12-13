@@ -18,3 +18,9 @@ assets/world/raw/G_v1_a.png
 assets/world/raw/H_v1_a.png
 assets/world/raw/I_v1_a.png
 assets/world/raw/J_v1_b.png
+
+# Landmark candidates (both candidates stay on the 即梦 canvas; the chosen cutouts are in assets/landmarks/cut/)
+assets/landmarks/raw/
+
+# Zipped packages (same files as dist/v5/ and dist/v6/)
+dist/*.zip

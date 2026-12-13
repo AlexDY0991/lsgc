@@ -4,13 +4,25 @@ import os, re, json, base64
 REC = "/home/user/lishang-dashiji/recover_v4_zip"
 
 
+KEY_V4 = 'var KEY="lishang_imgmap";'
+
+
+def versioned(script, ver):
+    """v6+: a per-version storage key, so a map saved by an older version is never reused."""
+    if ver in ("v4", "v5"):
+        return script
+    assert script.count(KEY_V4) == 1
+    return script.replace(KEY_V4, 'var KEY="lishang_imgmap_%s";' % ver)
+
+
 def pack(tpl, sizes, files, out, ver):
     reg = open(os.path.join(REC, "1_登记图片.txt"), encoding="utf-8").read()
+    reg = versioned(reg, ver)
     need = {"%dx%d" % sizes[n]: n for n in sorted(sizes)}
     reg = re.sub(r"var NEED=\{.*?\};", lambda m: "var NEED=" + json.dumps(need, ensure_ascii=False) + ";", reg, count=1, flags=re.S)
     open(os.path.join(out, "1_登记图片.txt"), "w", encoding="utf-8").write(reg)
 
-    ins = open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read()
+    ins = versioned(open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read(), ver)
     m = re.match(r'\(function\(\)\{var T=(".*?[^\\]");', ins, re.S)
     ins = ins[:m.start(1)] + json.dumps(tpl, ensure_ascii=False) + ins[m.end(1):]
     open(os.path.join(out, "2_插入正文.txt"), "w", encoding="utf-8").write(ins)

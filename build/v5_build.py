@@ -6,9 +6,10 @@ Changes vs v4
   2. the 喜 seal stamps onto the card, inside it (no longer half on the background)
   3. x5 certificate carries 「Wind ESG评级 / A级」 and is bigger; the blank board says 「ESG 评级」
   4. stronger seasons: colour grading + spring petals / summer dragonflies / autumn leaves / winter snow
-  5. (landmarks: baked into the background by v5_landmarks.py when present)
+  5. v6: city landmarks baked into the background by v5_landmarks.py (雷峰塔 三潭印月 断桥 中华门 白莲塔
+     蓝印花布 黄河母亲 羊皮筏子) + 中山桥 as an overlay above the boat layer, so the boat sails under it
 
-Outputs dist/v5/: 图床图片/, 1_登记图片.txt, 2_插入正文.txt, preview.html, _sample.wechat.html
+Outputs dist/<VER>/: 图床图片/, 1_登记图片.txt, 2_插入正文.txt, preview.html, _sample.wechat.html
 """
 import sys, os, json, re, random, shutil
 sys.path.insert(0, "/home/user/lishang-dashiji/build")
@@ -17,7 +18,8 @@ import numpy as np
 import xml.etree.ElementTree as ET
 from PIL import Image
 
-OUT = A("dist", "v5")
+VER = "v6"
+OUT = A("dist", VER)
 SEC_Y = {sid: y for sid, y, h in SEC}
 ENDING_H = 1926
 CARD_T = 2.7          # card pops as the boat docks (legs last 3 s)
@@ -229,6 +231,14 @@ def build_template(cards):
         parent.insert(idx, wrap)
         pm = parent_map(root)
 
+    # (e) 中山桥 above the journey layer (boat + effects), below the ending's knoll and sheep
+    import v5_landmarks as LM
+    br = Image.open(A("assets", "v5", "zhongshan_bridge.png"))
+    kids = list(svg)
+    jidx = next(i for i, c in enumerate(kids) if c.tag == "g" and c.get("transform") is None)
+    assert "__IMG:boat__" in ET.tostring(kids[jidx], encoding="unicode")
+    svg.insert(jidx + 1, el(fo("bridge", LM.BRIDGE["x"], LM.BRIDGE["y"], br.width, br.height)))
+
     s = ET.tostring(root, encoding="unicode", short_empty_elements=True)
     return s
 
@@ -247,6 +257,7 @@ def images(bg, cards):
                 ["seal%d" % k for k in range(1, 10)]:
         imgs[name] = rec_img(name)
     imgs["certificate"] = Image.open(A("assets", "v5", "certificate.png"))
+    imgs["bridge"] = Image.open(A("assets", "v5", "zhongshan_bridge.png"))
     for c in cards:
         imgs[c["img"]] = Image.open(A("assets", "v5", c["img"] + ".png"))
     return imgs
@@ -289,8 +300,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     cards = json.load(open(A("content", "cards_v5.json")))
     bg = background()
-    np.save(A("work", "bg_v5.npy"), bg)
-    Image.fromarray(bg).save(A("dist", "full_scroll_v5_bg.png"))
+    np.save(A("work", "bg_%s.npy" % VER), bg)
+    Image.fromarray(bg).save(A("dist", "full_scroll_%s_bg.png" % VER))
     tpl = build_template(cards)
     used = sorted(set(re.findall(r"__IMG:([A-Za-z0-9_]+)__", tpl)))
     imgs = images(bg, cards)
@@ -299,9 +310,9 @@ def main():
     imgs = {k: v for k, v in imgs.items() if k in used}
     check_sizes(imgs)
     files = save_images(imgs, used)
-    open(A("content", "template_v5.html"), "w", encoding="utf-8").write(tpl)
+    open(A("content", "template_%s.html" % VER), "w", encoding="utf-8").write(tpl)
     import v5_pack
-    v5_pack.pack(tpl, {n: imgs[n].size for n in used}, files, OUT, "v5")
+    v5_pack.pack(tpl, {n: imgs[n].size for n in used}, files, OUT, VER)
     tot = sum(os.path.getsize(os.path.join(OUT, "图床图片", f)) for f in files.values())
     print("images", len(files), "total %.1f MB" % (tot / 1e6), "max %d KB" % (max(os.path.getsize(os.path.join(OUT, "图床图片", f)) for f in files.values()) // 1024),
           "template %.1f KB" % (len(tpl.encode()) / 1024))

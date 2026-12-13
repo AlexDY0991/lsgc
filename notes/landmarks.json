@@ -11,7 +11,10 @@
   "resources": [
    "a4e8d9a7-5f1c-4276-873e-9d7a2a7a956d",
    "25ed7349-019f-432c-95cb-7fed8626d22b"
-  ]
+  ],
+  "cutout": "6ced1b37-5dfe-499d-8ee0-8914813f290f",
+  "pick": "a",
+  "current": "a4e8d9a7-5f1c-4276-873e-9d7a2a7a956d"
  },
  "santan": {
   "section": "x2",
@@ -20,7 +23,15 @@
   "submitId": "8fdeb4ef-497f-4577-acea-62709236a6fc",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "83d3fab2-a20a-469f-be85-d732ec4c9517",
+   "6fb892da-8d8d-44a6-a686-666733183a3c"
+  ],
+  "cutout": "44d57958-7f88-4204-8c76-a224a0b5391f",
+  "pick": "a",
+  "current": "83d3fab2-a20a-469f-be85-d732ec4c9517"
  },
  "duanqiao": {
   "section": "x4",
@@ -29,7 +40,15 @@
   "submitId": "58f9b93b-60c4-4516-a244-9d4b1aee466a",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "7ae2e956-e0d2-4968-8dbc-4376d7f447e7",
+   "4a41513d-6cd9-4d69-9543-b6fe49ed5a06"
+  ],
+  "cutout": "a84055a3-fd59-4d3d-945c-5d4d9885dea3",
+  "pick": "a",
+  "current": "7ae2e956-e0d2-4968-8dbc-4376d7f447e7"
  },
  "zhonghua": {
   "section": "x6",
@@ -38,7 +57,16 @@
   "submitId": "7ac6394f-7c6c-4ef4-9bc2-30978f10d705",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "f2703354-20f9-4347-858b-563ba2f70ce3",
+   "8355ea82-e1c9-4f98-82ce-399dda6238bc"
+  ],
+  "cutout": "ca7735d0-ea97-4753-beaf-1a66f5f10cbe",
+  "pick": "b",
+  "current": "f2703354-20f9-4347-858b-563ba2f70ce3",
+  "pickNode": "node_xceg5pazmn"
  },
  "bailian": {
   "section": "x7",
@@ -47,7 +75,16 @@
   "submitId": "44420af7-6289-40b6-9751-d957495eeb6f",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "a1e92a6d-7d0b-46dc-863d-c5ddcdecfb47",
+   "8ca53099-3bcb-4b3d-835e-1de6e24ce514"
+  ],
+  "cutout": "465bca53-0c8b-4fbe-b73b-ddecb2398079",
+  "pick": "b",
+  "current": "a1e92a6d-7d0b-46dc-863d-c5ddcdecfb47",
+  "pickNode": "node_ekdk3h5g2c"
  },
  "lanyin": {
   "section": "x7",
@@ -56,7 +93,15 @@
   "submitId": "d2e1fbe4-115f-4665-baa2-f501ee41f6c2",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "a783d734-3480-4e69-aaef-e8eaca651c9b",
+   "9a77148f-57f5-437d-b370-209f2f7f29c9"
+  ],
+  "cutout": "f7e03e45-2732-4a4d-8edf-fd17d7278056",
+  "pick": "a",
+  "current": "a783d734-3480-4e69-aaef-e8eaca651c9b"
  },
  "muqin": {
   "section": "x8",
@@ -65,7 +110,16 @@
   "submitId": "ea3b6da3-e2c2-45b1-95e3-570d1599f7f9",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "5a19c959-e4d6-4a19-8ce0-7ce45a6e6ee1",
+   "15545dcc-e964-4159-b79b-344fcad1971f"
+  ],
+  "pickNode": "node_5vyr5xbhhn",
+  "pick": "b",
+  "cutout": "de5ff2ae-11bf-4f7b-8d26-21e3a61ace65",
+  "current": "5a19c959-e4d6-4a19-8ce0-7ce45a6e6ee1"
  },
  "fazi": {
   "section": "x8",
@@ -74,7 +128,15 @@
   "submitId": "0e90250b-1b16-482d-ab55-91c596a70ca0",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "state": "succeeded",
+  "resources": [
+   "d810e067-d5fc-49af-921e-1d20ca5d357c",
+   "e6adb57c-ed1e-4261-b901-991c26f13d8d"
+  ],
+  "cutout": "d19fd614-87a8-44dc-8271-77fdc5981334",
+  "pick": "a",
+  "current": "d810e067-d5fc-49af-921e-1d20ca5d357c"
  },
  "zhongshan": {
   "section": "x9",
@@ -83,6 +145,18 @@
   "submitId": "4656aafc-cd43-4661-b0bd-1df714e43d17",
   "ok": true,
   "error": null,
-  "partial": null
+  "partial": null,
+  "cutout": "96b93621-0019-4359-8b64-26a1e661d91d",
+  "pick": "a",
+  "resources": [
+   "98d78492-35c1-43ba-a262-2e3fdf062e6c",
+   "afc3ded4-fed1-4f2e-939f-09cf0095f1b6"
+  ],
+  "current": "98d78492-35c1-43ba-a262-2e3fdf062e6c"
+ },
+ "_credits": {
+  "generation": "9 x 12 = 108",
+  "cutout": "9 x 1 = 9",
+  "total": 117
  }
 }
