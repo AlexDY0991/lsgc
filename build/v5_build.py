@@ -6,6 +6,7 @@ Changes vs v4
   2. the 喜 seal stamps onto the card, inside it (no longer half on the background)
   3. x5 certificate carries 「Wind ESG评级 / A级」 and is bigger; the blank board says 「ESG 评级」
   4. stronger seasons: colour grading + spring petals / summer dragonflies / autumn leaves / winter snow
+  6. v7: 「点我·下一站」 hides on each tap and returns once the boat has docked and the scene's animations are done
   5. v6: city landmarks baked into the background by v5_landmarks.py (雷峰塔 三潭印月 断桥 中华门 白莲塔
      蓝印花布 黄河母亲 羊皮筏子) + 中山桥 as an overlay above the boat layer, so the boat sails under it
 
@@ -18,7 +19,8 @@ import numpy as np
 import xml.etree.ElementTree as ET
 from PIL import Image
 
-VER = "v6"
+VER = "v7"
+IMG_VER = "v6"        # v7 changes only the template: same 61 images, so a v6 图床 registration still works
 OUT = A("dist", VER)
 SEC_Y = {sid: y for sid, y, h in SEC}
 ENDING_H = 1926
@@ -239,8 +241,120 @@ def build_template(cards):
     assert "__IMG:boat__" in ET.tostring(kids[jidx], encoding="unicode")
     svg.insert(jidx + 1, el(fo("bridge", LM.BRIDGE["x"], LM.BRIDGE["y"], br.width, br.height)))
 
+    # (f) v7: 「点我·下一站」 only while the boat waits: hidden on each tap, back once that scene's animations finish
+    tag_relay(root)
+
     s = ET.tostring(root, encoding="unicode", short_empty_elements=True)
     return s
+
+
+# ---------------------------------------------------------------- v7 tag relay
+TAG_PAUSE = 0.3       # tag returns this long after the scene's last one-shot animation ends
+TAG_SLIDE = 0.35      # and slides up into place over this long
+HIDE = 20000
+
+
+def _leg_end(g):
+    """Final offset of a leg group's boat-move animation (begin=click, long values list), else None."""
+    for a in g.findall("animateTransform"):
+        v = (a.get("values") or "").split(";")
+        if a.get("begin") == "click" and len(v) >= 30:
+            return v[-1].strip()
+    return None
+
+
+def _static_xy(node, stop, pm):
+    """Sum of static translate() offsets from node up to (not including) stop."""
+    x = y = 0.0
+    while node is not stop:
+        t = node.get("transform")
+        if t:
+            m = re.fullmatch(r"translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)", t.strip())
+            assert m, t
+            x += float(m.group(1)); y += float(m.group(2))
+        node = pm[node]
+    return x, y
+
+
+def _scene_end(branch):
+    """Latest end time (s after the tap) of the one-shot animations in a station's tap chain."""
+    end = 0.0
+    for a in branch.iter():
+        if a.tag not in ("animate", "animateTransform", "set") or a.get("repeatCount") == "indefinite":
+            continue
+        m = re.fullmatch(r"click(?:\+([\d.]+)s)?", a.get("begin") or "")
+        v = (a.get("values") or "").split(";")
+        if not m or len(v) >= 30 or a.get("values", "").strip() == "%d 0" % HIDE:   # boat legs / hit-area switch-off
+            continue
+        end = max(end, float(m.group(1) or 0) + float((a.get("dur") or "0s").rstrip("s")))
+    return end
+
+
+def tag_relay(root):
+    """Each tap reaches only the groups that contain the tapped hit area. Leg group G[c-1] contains the hit areas of
+    tap c-1 (arrival at station c) and of tap c (leaving it), so the station-c tag hangs there in K, and the rest of
+    G[c-1] is wrapped in C, which mirrors every offset of K so the boat and the scene effects never move:
+      A2/B2  begin=click (restart whenNotActive, 3 s)  -> hidden; a later tap restarts it and, being newer, wins
+      A1/B1  begin=click+0.02s (restart never)          -> stays hidden until the scene is done, then slides in
+    Stray taps during the 3 s leg hit the previous hit area, which is still in place; A2 is active then and ignores them."""
+    svg = root.find("svg")
+    j = next(c for c in svg if c.tag == "g" and c.get("transform") is None)
+    pm = parent_map(root)
+    boat = find_img_svg(root, "boat")[0]
+    G = []
+    n = boat
+    while n is not j:
+        n = pm[n]
+        if _leg_end(n):
+            G.insert(0, n)
+    assert len(G) == 10, len(G)
+    for g in G:
+        assert _static_xy(g, j, pm) == (0.0, 0.0)
+
+    # the original tag rides with the boat: take it out and reuse it as the template for every station
+    tag_svg = find_img_svg(root, "boat_tag")
+    assert len(tag_svg) == 1
+    bob = pm[pm[pm[tag_svg[0]]]]                     # g(bob animation) > g > foreignObject > svg
+    assert bob.find("animateTransform") is not None and bob.find("animateTransform").get("repeatCount") == "indefinite"
+    assert _static_xy(bob, j, pm) == (0.0, 0.0)
+    pm[bob].remove(bob)
+    tag_xml = ET.tostring(bob, encoding="unicode")
+
+    # station 0 (cover): shown from the start, fades out with the cover hint on the first tap
+    cov = pm[pm[find_img_svg(root, "cover_tip")[0]]]          # g > foreignObject > svg
+    fade = pm[cov]
+    assert fade.find("animate") is not None and fade.find("animate").get("begin") == "click"
+    sx, sy = _static_xy(fade, j, pm)
+    t0 = el('<g transform="translate(%g %g)">%s</g>' % (-sx, -sy, tag_xml))
+    fade.insert(list(fade).index(cov) + 1, t0)
+
+    timing = {}
+    for c in range(1, 10):
+        g = G[c - 1]
+        branch = [k for k in g if k.tag != "animateTransform" and k is not G[c]]
+        assert len(branch) == 1, (c, len(branch))
+        T = round(_scene_end(branch[0]) + TAG_PAUSE, 2)
+        D = T - 0.02
+        p = (D - TAG_SLIDE) / D
+        kt = "0;%.4f;%.4f;1" % (p, p + 0.001)
+        ks = "0 0 1 1;0 0 1 1;0.25 0.8 0.3 1"
+
+        def pair(sign):
+            return ('<animateTransform attributeName="transform" type="translate" values="{h} 0;{h} 0" begin="click" dur="3s" '
+                    'fill="freeze" restart="whenNotActive"/>'
+                    '<animateTransform attributeName="transform" type="translate" values="{h} 0;{h} 0;0 {d};0 0" '
+                    'keyTimes="{kt}" calcMode="spline" keySplines="{ks}" begin="click+0.02s" dur="{D:.2f}s" fill="freeze" '
+                    'restart="never"/>').format(h=sign * HIDE, d=sign * 26, kt=kt, ks=ks, D=D)
+        K = el('<g transform="translate(%d 0)">%s</g>' % (HIDE, pair(1)))
+        C = el('<g transform="translate(%d 0)">%s</g>' % (-HIDE, pair(-1)))
+        for k in [k for k in g if k.tag != "animateTransform"]:
+            g.remove(k)
+            C.append(k)
+        K.append(C)
+        K.append(el(tag_xml))
+        g.append(K)
+        timing[c] = T
+    print("tag relay: station -> seconds after the tap", timing)
 
 
 # ---------------------------------------------------------------- images + packaging
@@ -312,7 +426,7 @@ def main():
     files = save_images(imgs, used)
     open(A("content", "template_%s.html" % VER), "w", encoding="utf-8").write(tpl)
     import v5_pack
-    v5_pack.pack(tpl, {n: imgs[n].size for n in used}, files, OUT, VER)
+    v5_pack.pack(tpl, {n: imgs[n].size for n in used}, files, OUT, VER, key_ver=IMG_VER)
     tot = sum(os.path.getsize(os.path.join(OUT, "图床图片", f)) for f in files.values())
     print("images", len(files), "total %.1f MB" % (tot / 1e6), "max %d KB" % (max(os.path.getsize(os.path.join(OUT, "图床图片", f)) for f in files.values()) // 1024),
           "template %.1f KB" % (len(tpl.encode()) / 1024))

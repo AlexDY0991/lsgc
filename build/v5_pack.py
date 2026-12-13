@@ -15,14 +15,15 @@ def versioned(script, ver):
     return script.replace(KEY_V4, 'var KEY="lishang_imgmap_%s";' % ver)
 
 
-def pack(tpl, sizes, files, out, ver):
+def pack(tpl, sizes, files, out, ver, key_ver=None):
+    key_ver = key_ver or ver
     reg = open(os.path.join(REC, "1_登记图片.txt"), encoding="utf-8").read()
-    reg = versioned(reg, ver)
+    reg = versioned(reg, key_ver)
     need = {"%dx%d" % sizes[n]: n for n in sorted(sizes)}
     reg = re.sub(r"var NEED=\{.*?\};", lambda m: "var NEED=" + json.dumps(need, ensure_ascii=False) + ";", reg, count=1, flags=re.S)
     open(os.path.join(out, "1_登记图片.txt"), "w", encoding="utf-8").write(reg)
 
-    ins = versioned(open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read(), ver)
+    ins = versioned(open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read(), key_ver)
     m = re.match(r'\(function\(\)\{var T=(".*?[^\\]");', ins, re.S)
     ins = ins[:m.start(1)] + json.dumps(tpl, ensure_ascii=False) + ins[m.end(1):]
     open(os.path.join(out, "2_插入正文.txt"), "w", encoding="utf-8").write(ins)
