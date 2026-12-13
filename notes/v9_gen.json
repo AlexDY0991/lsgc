@@ -1,0 +1,16 @@
+{
+ "p1": {
+  "rc": 0,
+  "nodeId": "node_sbxg41v8zs",
+  "submitId": "274612c2-1dfc-4a64-a6dc-0185bc47002c",
+  "ok": true,
+  "error": null,
+  "partial": null,
+  "raw": null,
+  "resources": {
+   "29218ef3-7dba-4a99-8d3b-b22deed65358": "candidate A (pinker sky), not used, kept on the canvas",
+   "49ed24c8-27f8-4fe9-a42d-a143556d30c5": "candidate B, used -> assets/v9/p1_base.png (more blossoms, spring)"
+  },
+  "credits": 12
+ }
+}
