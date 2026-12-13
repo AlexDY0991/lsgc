@@ -7,6 +7,9 @@ Changes vs v4
   3. x5 certificate carries 「Wind ESG评级 / A级」 and is bigger; the blank board says 「ESG 评级」
   4. stronger seasons: colour grading + spring petals / summer dragonflies / autumn leaves / winter snow
   6. v7: 「点我·下一站」 hides on each tap and returns once the boat has docked and the scene's animations are done
+  7. v8: auto-play. The boat leaves the cover 2 s after the article opens; at each station it waits until the text and
+     animations are done, then 3 s more, and sails on (the ending's big ship too). A tap still works and can only make it
+     sooner. 「点我·下一站」 is gone; the cover hint now reads 「跟随小船 · 开启 2026 航程 / 请慢慢往下滑」 and stays.
   5. v6: city landmarks baked into the background by v5_landmarks.py (雷峰塔 三潭印月 断桥 中华门 白莲塔
      蓝印花布 黄河母亲 羊皮筏子) + 中山桥 as an overlay above the boat layer, so the boat sails under it
 
@@ -19,8 +22,8 @@ import numpy as np
 import xml.etree.ElementTree as ET
 from PIL import Image
 
-VER = "v7"
-IMG_VER = "v6"        # v7 changes only the template: same 61 images, so a v6 图床 registration still works
+VER = "v8"
+IMG_VER = "v8"        # v8 drops boat_tag and cover_tip and adds cover_auto: a new registration (60 images)
 OUT = A("dist", VER)
 SEC_Y = {sid: y for sid, y, h in SEC}
 ENDING_H = 1926
@@ -241,8 +244,8 @@ def build_template(cards):
     assert "__IMG:boat__" in ET.tostring(kids[jidx], encoding="unicode")
     svg.insert(jidx + 1, el(fo("bridge", LM.BRIDGE["x"], LM.BRIDGE["y"], br.width, br.height)))
 
-    # (f) v7: 「点我·下一站」 only while the boat waits: hidden on each tap, back once that scene's animations finish
-    tag_relay(root)
+    # (f) v8: auto-play (v7's tag relay is superseded: no 「点我·下一站」 at all)
+    autoplay(root)
 
     s = ET.tostring(root, encoding="unicode", short_empty_elements=True)
     return s
@@ -357,6 +360,101 @@ def tag_relay(root):
     print("tag relay: station -> seconds after the tap", timing)
 
 
+# ---------------------------------------------------------------- v8 auto-play
+AUTO_START = 2.0      # the boat leaves the cover this long after the article opens
+DWELL = 3.0           # and leaves each station this long after its text and animations are done
+HINT_Y = 1650         # cover hint (top), centred under the boat
+
+
+def _ancestors(n, stop, pm):
+    out = []
+    while n is not stop:
+        n = pm[n]
+        out.append(n)
+    return out
+
+
+def autoplay(root):
+    """Every click-started animation gets a second begin: a fixed time on an auto schedule.
+
+    A tap reaches the groups that contain the tapped hit area, so an animation belongs to the first tap whose hit area
+    sits inside the element it animates. Tap c's absolute time A[c] replaces the reader's tap: begin="click+Ns;A[c]+Ns".
+    All of them are restart="never", so whichever comes first wins and the other is ignored: a tap can only make a
+    station come sooner, never later than the schedule. A[0] = AUTO_START; A[c] = A[c-1] + (that scene's last one-shot
+    animation end) + DWELL. Tap 10 is the ending's 「点击 · 扬帆起航」, so the big ship sails by itself as well."""
+    svg = root.find("svg")
+    j = next(c for c in svg if c.tag == "g" and c.get("transform") is None)
+    pm = parent_map(root)
+
+    # 「点我·下一站」 rides with the boat (g bob > g > foreignObject > svg): not needed when nobody has to tap
+    tag = find_img_svg(root, "boat_tag")
+    assert len(tag) == 1
+    bob = pm[pm[pm[tag[0]]]]
+    assert bob.find("animateTransform").get("repeatCount") == "indefinite"
+    pm[bob].remove(bob)
+
+    # cover hint: out of the first tap chain (where it vanished on the tap) into the static cover layer, for good
+    tip = find_img_svg(root, "cover_tip")
+    assert len(tip) == 1
+    wrap = pm[pm[tip[0]]]                                   # g > foreignObject > svg
+    pm[wrap].remove(wrap)
+    cover = next(g for g in svg if g.tag == "g" and g.get("transform") == "translate(0 0)")
+    hint = Image.open(A("assets", "v8", "cover_auto.png"))
+    hx = (1080 - hint.width) // 2
+    cover.append(el(fo("cover_auto", hx, HINT_Y, hint.width, hint.height)))
+    cy = HINT_Y + hint.height + 6                           # a soft bobbing chevron under it: "scroll down"
+    chev = ''.join('<path d="M{a},{y} L540,{b} L{c},{y}" fill="none" stroke="{s}" stroke-width="{w}" stroke-linecap="round" '
+                   'stroke-linejoin="round" opacity="{o}"/>'.format(a=504, c=576, y=cy + dy, b=cy + dy + 24, s=s, w=w, o=o)
+                   for dy, o in ((0, 1), (24, 0.55)) for s, w in (("#BE966E", 11), ("#FCF9F2", 6)))
+    cover.append(el('<g><animateTransform attributeName="transform" type="translate" values="0 0;0 12;0 0" dur="1.6s" '
+                    'begin="0s" repeatCount="indefinite"/>%s</g>' % chev))
+
+    # hit areas -> tap index (the deepest leg group above it; the ending's sail tap is the one switched off at once)
+    pm = parent_map(root)
+    boat = find_img_svg(root, "boat")[0]
+    G = [n for n in _ancestors(boat, j, pm) if _leg_end(n)][::-1]
+    assert len(G) == 10, len(G)
+    tap_of = {}
+    for r in j.iter("rect"):
+        if "pointer-events:painted" not in (r.get("style") or ""):
+            continue
+        anc = _ancestors(r, j, pm)
+        c = max(G.index(a) for a in anc if a in G)
+        off = pm[r].find("animateTransform")
+        assert off.get("values") == "%d 0" % HIDE, off.attrib
+        if off.get("begin") == "click":
+            c += 1
+        tap_of[r] = c
+    assert sorted(tap_of.values()) == list(range(11)), sorted(tap_of.values())
+
+    info = []
+    for a in j.iter():
+        b = a.get("begin") or ""
+        if a.tag not in ("animate", "animateTransform", "set") or "click" not in b:
+            continue
+        m = re.fullmatch(r"click(?:\+([\d.]+)s)?", b)
+        assert m and a.get("restart") == "never", a.attrib
+        taps = [tap_of[r] for r in pm[a].iter("rect") if r in tap_of]
+        assert taps, a.attrib
+        info.append((a, min(taps), float(m.group(1) or 0)))
+    assert not [a for a in root.iter() if "click" in (a.get("begin") or "") and a not in {x[0] for x in info}]
+
+    E = [0.0] * 11                                          # scene end per tap (boat legs and hit-area switches aside)
+    for a, c, off in info:
+        v = (a.get("values") or "").split(";")
+        if len(v) >= 30 or a.get("values") == "%d 0" % HIDE:
+            continue
+        E[c] = max(E[c], off + float(a.get("dur").rstrip("s")))
+    At = [AUTO_START]
+    for c in range(1, 11):
+        At.append(round(At[-1] + E[c - 1] + DWELL, 2))
+    for a, c, off in info:
+        a.set("begin", "%s;%gs" % (a.get("begin"), round(At[c] + off, 3)))
+    print("auto-play: departures (s)", At, "\n           scene ends", [round(e, 2) for e in E],
+          "\n           %d animations scheduled; big ship done at %.1f s" % (len(info), At[10] + E[10]))
+    return At, E
+
+
 # ---------------------------------------------------------------- images + packaging
 def images(bg, cards):
     imgs = {}
@@ -372,6 +470,7 @@ def images(bg, cards):
         imgs[name] = rec_img(name)
     imgs["certificate"] = Image.open(A("assets", "v5", "certificate.png"))
     imgs["bridge"] = Image.open(A("assets", "v5", "zhongshan_bridge.png"))
+    imgs["cover_auto"] = Image.open(A("assets", "v8", "cover_auto.png"))
     for c in cards:
         imgs[c["img"]] = Image.open(A("assets", "v5", c["img"] + ".png"))
     return imgs
