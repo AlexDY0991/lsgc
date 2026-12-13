@@ -24,3 +24,6 @@ assets/landmarks/raw/
 
 # Zipped packages (same files as dist/v5/ and dist/v6/)
 dist/*.zip
+
+# Client uploads (originals, large; the build reads them from here)
+inbox_*/

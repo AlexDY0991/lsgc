@@ -6,19 +6,17 @@ from recover_common import *
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 
-F = A("assets", "fonts", "NotoSerifSC-VF.ttf")
+import fonts_v9 as FT                # v9: 汇迹正楷 everywhere
 CERT_W = 260                       # displayed width in the 1080 scroll (v4: 170)
 
 
 def font(size, w):
-    f = ImageFont.truetype(F, size)
-    f.set_variation_by_name(w)
-    return f
+    return FT.font(size, w)
 
 
 def center(d, cx, top, text, f, fill):
-    l, t, r, b = d.textbbox((0, 0), text, font=f)
-    d.text((cx - (l + r) / 2, top - t), text, font=f, fill=fill)
+    l, t, r, b = FT.bbox(d, (0, 0), text, f)
+    FT.text(d, (cx - (l + r) / 2, top - t), text, f, fill)
     return top + (b - t)
 
 

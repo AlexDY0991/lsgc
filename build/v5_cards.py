@@ -7,7 +7,7 @@ from recover_common import *
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-F = A("assets", "fonts", "NotoSerifSC-VF.ttf")
+import fonts_v9 as FT                # v9: 汇迹正楷 everywhere
 CW = 567                      # card body width (v4)
 PAD_L, PAD_T = 14, 10         # transparent margin around the body (shadow room)
 TITLE, SUB, BODY = (52, 38, 28), (78, 62, 48), (51, 41, 32)
@@ -18,16 +18,14 @@ POS = [(52, 2802), (442, 4302), (52, 5805), (442, 7311), (52, 8820), (442, 10332
 
 
 def font(size, w):
-    f = ImageFont.truetype(F, size)
-    f.set_variation_by_name(w)
-    return f
+    return FT.font(size, w)
 
 
 def draw_ink(d, xy_ink_top_left, text, f, fill):
     """Place text so that its ink box starts at the given point."""
     x, y = xy_ink_top_left
-    l, t, r, b = d.textbbox((0, 0), text, font=f)
-    d.text((x - l, y - t), text, font=f, fill=fill)
+    l, t, r, b = FT.bbox(d, (0, 0), text, f)
+    FT.text(d, (x - l, y - t), text, f, fill)
 
 
 def card(c, k):

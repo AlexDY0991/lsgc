@@ -15,12 +15,23 @@ def versioned(script, ver):
     return script.replace(KEY_V4, 'var KEY="lishang_imgmap_%s";' % ver)
 
 
+def warn_same_size(reg):
+    """v9+: two different uploads with one image's size (e.g. an old version's card left in the same draft) -> say so."""
+    for a, b in (("var map={},seen={};", "var map={},seen={},dup={};"),
+                 ("if(NEED[key])map[NEED[key]]=u;}", "if(NEED[key]){if(map[NEED[key]]&&map[NEED[key]]!==u)dup[NEED[key]]=1;map[NEED[key]]=u;}}"),
+                 ("var all=Object.keys(NEED)", "var dl=Object.keys(dup);if(dl.length)alert('注意：这些图在页面里有两张同样大小的不同图片：'+dl.join('、')+'\\n如果是同一张图传了两次，可以忽略；如果这篇草稿里混有旧版本的图片，请新建一篇草稿，只放这次“图床图片”里的图，再运行一次。');var all=Object.keys(NEED)")):
+        assert reg.count(a) == 1, a
+        reg = reg.replace(a, b)
+    return reg
+
+
 def pack(tpl, sizes, files, out, ver, key_ver=None):
     key_ver = key_ver or ver
     reg = open(os.path.join(REC, "1_登记图片.txt"), encoding="utf-8").read()
     reg = versioned(reg, key_ver)
     need = {"%dx%d" % sizes[n]: n for n in sorted(sizes)}
     reg = re.sub(r"var NEED=\{.*?\};", lambda m: "var NEED=" + json.dumps(need, ensure_ascii=False) + ";", reg, count=1, flags=re.S)
+    reg = warn_same_size(reg)
     open(os.path.join(out, "1_登记图片.txt"), "w", encoding="utf-8").write(reg)
 
     ins = versioned(open(os.path.join(REC, "2_插入正文.txt"), encoding="utf-8").read(), key_ver)
