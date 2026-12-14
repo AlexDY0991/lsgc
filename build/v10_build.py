@@ -117,7 +117,69 @@ def defringe(im):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
 
 
+LEG_SPEED = 1.5      # boat legs 3 s -> 2 s (the last one, to the big ship, 3.46 s -> 2.31 s)
+
+
+def retime(root):
+    """Faster legs. Per tap c with leg length L (its boat-move animation) and new length L' = L / LEG_SPEED, every
+    click-relative time t of that tap maps to f(t) = t * L'/L during the leg and t - (L - L') after it, so whatever
+    happens on the way is compressed and everything after arrival (card, effects, tags) comes earlier by L - L'.
+    Runs on the click-only template, before V.autoplay builds the touch / fallback schedule from these times."""
+    svg = root.find("svg")
+    pm = B.parent_map(root)
+    body = next(g for g in svg if g.get("transform") == "translate(0 %d)" % V.DY)
+    j = next(n for n in body if n.tag == "g" and n.get("transform") is None and "__IMG:boat__" in ET.tostring(n, encoding="unicode"))
+    boat = B.find_img_svg(root, "boat")[0]
+    G = [n for n in V._anc(boat, j, pm) if B._leg_end(n)][::-1]
+    hits = [r for r in j.iter("rect") if "pointer-events:painted" in (r.get("style") or "")]
+    tap_of = {}
+    for r in hits:
+        off = pm[r].find("animateTransform")
+        if int(r.get("y")) == V.CLOSE_Y:
+            tap_of[r] = 11
+            continue
+        c = max(G.index(a) for a in V._anc(r, j, pm) if a in G)
+        if off.get("begin") == "click":
+            c += 1
+        tap_of[r] = c
+    anims = []
+    for a in j.iter():
+        if a.tag in ("animate", "animateTransform", "set") and "click" in (a.get("begin") or ""):
+            anims.append((a, min(tap_of[r] for r in pm[a].iter("rect") if r in tap_of)))
+    is_leg = lambda a: len((a.get("values") or "").split(";")) >= 30
+    L = {}
+    for a, c in anims:
+        if is_leg(a):
+            L[c] = max(L.get(c, 0.0), float(a.get("dur").rstrip("s")))
+    assert sorted(L) == list(range(10)), L
+    n = 0
+    for a, c in anims:
+        if c not in L or a.get("values") == "%d 0" % HIDE:          # sail / closing taps, hit-area switches (rebuilt later)
+            continue
+        l0, l1 = L[c], round(L[c] / LEG_SPEED, 2)
+        f = lambda t: t * l1 / l0 if t <= l0 else t - (l0 - l1)
+        t0 = V._off(a)
+        d = float((a.get("dur") or "0s").rstrip("s"))
+        nt0 = round(f(t0), 3)
+        a.set("begin", "click+%gs" % nt0 if nt0 else "click")
+        if a.get("dur") and a.get("repeatCount") != "indefinite":
+            a.set("dur", "%gs" % max(0.05, round(f(t0 + d) - nt0, 3)))
+        n += 1
+    print("legs: %s s -> %s s (%d animations retimed)" % (
+        sorted(set(L.values())), sorted(set(round(v / LEG_SPEED, 2) for v in L.values())), n))
+
+
+HIDE = B.HIDE
+_v9_autoplay = V.autoplay
+
+
+def _autoplay(root):
+    retime(root)
+    return _v9_autoplay(root)
+
+
 def build_template(cards):
+    V.autoplay = _autoplay
     root = ET.fromstring(V.build_template(cards))
     rings(root)
     return ET.tostring(root, encoding="unicode", short_empty_elements=True)
@@ -133,12 +195,14 @@ def images(bg, cards, p1, p2, e2):
 
 
 def background():
-    import v5_cert, v5_season, v10_patch, v10_seam
+    import v5_cert, v5_season, v10_patch, v10_seam, v10_deghost
     v10_look.use()
-    bg = np.load(A("work", "bg_landmarks.npy"))
+    ref = np.load(A("work", "bg_landmarks.npy"))
     rep = {}
-    bg = v10_patch.apply(bg, report=rep)               # 即梦 edits: cherries (C1, C2), right bank (C1-C3)
+    bg = v10_deghost.recut(ref, report=rep)            # the nine tile joins: cut, not cross-faded (no double exposure)
+    bg = v10_patch.apply(bg, ref=ref, report=rep)      # 即梦 edits: cherries (C1, C2), right bank (C1-C3)
     bg = v10_seam.apply(bg, report=rep)                # the blurred tile join at 6240
+    bg = v10_seam.fill(bg, report=rep)                 # 即梦 repaint of the strip left at that join (if chosen)
     print("background edits:", json.dumps(rep, ensure_ascii=False))
     v5_cert.board(bg)
     return v5_season.grade(bg)

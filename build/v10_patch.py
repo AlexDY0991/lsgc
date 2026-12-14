@@ -5,7 +5,8 @@ For each crop that has a chosen result in assets/v10/edits/<key>.png:
   2. take only what was meant to change:
        cherry  each new cherry tree whole: the changed areas that contain new pink blossom (C1, C2), feathered
        bank    pixels that changed noticeably inside the right-bank strip of the crop (C1-C3)
-  3. blend into the scroll; everything else stays pixel-identical.
+  3. grow the mask to whole objects (no half-and-half blends) and lay the edit onto the (de-ghosted) scroll;
+     everything else stays as it was.
 Chosen results (assets/v10/gen_1042/): C1a, C2b, C3b. The edits kept the blurred tile joins as they were (C4 was only
 for a join and is not used), so the joins are repaired separately by build/v10_seam.py."""
 import sys, os
@@ -74,7 +75,7 @@ def masks(key, orig, ed):
         hit[np.unique(lab2[bloom])] = True
         hit[0] = False
         hit[st2[:, cv2.CC_STAT_AREA] > 60000] = False                   # not a tree: a big re-rendered patch
-        parts["cherry"] = np.clip(_soft(hit[lab2] | bloom, 6, 4) * 1.3, 0, 1)
+        parts["cherry"] = (hit[lab2] | bloom).astype(np.float32)
     if key in BANK:
         x0, x1 = BANK[key]
         d = cv2.GaussianBlur(np.abs(ed - orig).mean(-1), (0, 0), 4)
@@ -83,35 +84,53 @@ def masks(key, orig, ed):
         n, lab, st, _ = cv2.connectedComponentsWithStats(ch.astype(np.uint8), 8)
         keep = np.zeros(n, bool)
         keep[1:] = st[1:, cv2.CC_STAT_AREA] >= 400
-        m = _soft(keep[lab], 14, 7)
-        ramp = np.clip((np.arange(d.shape[1]) - x0) / 40.0, 0, 1)[None]
-        parts["bank"] = np.clip(m * 1.2, 0, 1) * ramp
+        parts["bank"] = keep[lab].astype(np.float32)        # hard; made object-complete and feathered in _whole()
     return parts
 
 
-def blend(bg, key, ed_img=None, report=None):
+def _whole(seed, orig, ed, reach=30, thr=16):
+    """Hard mask grown to whole objects: from the seed, add every pixel within `reach` px where the edit still differs
+    from the original, so no changed object ends up half-and-half (that was the double exposure). Then a 2-px feather,
+    which only falls where the two images agree."""
+    d = cv2.GaussianBlur(np.abs(ed - orig).mean(-1), (0, 0), 2) > thr
+    r = seed.astype(bool)
+    k = np.ones((3, 3), np.uint8)
+    for _ in range(reach):
+        r2 = r | (cv2.dilate(r.astype(np.uint8), k).astype(bool) & d)
+        if (r2 == r).all():
+            break
+        r = r2
+    r = cv2.dilate(r.astype(np.uint8), k, iterations=2)
+    return cv2.GaussianBlur(r.astype(np.float32), (0, 0), 1.2)
+
+
+def blend(bg, key, ref, ed_img=None, report=None):
+    """ref: the scroll the crops were cut from (bg_landmarks); bg: the scroll to lay the edits onto (de-ghosted)."""
     a = CROPS[key]
     p = os.path.join(EDITS, key + ".png")
     if ed_img is None:
         if not os.path.exists(p):
             return bg
         ed_img = cv2.cvtColor(cv2.imread(p, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
-    orig = bg[a:a + HC].astype(np.float32)
+    orig = ref[a:a + HC].astype(np.float32)
     ed = cv2.resize(ed_img, (orig.shape[1], HC), interpolation=cv2.INTER_AREA).astype(np.float32)
     ed, warp = _align(ed, orig)
     parts = masks(key, orig, ed)
-    m = np.zeros(orig.shape[:2], np.float32)
+    seed = np.zeros(orig.shape[:2], bool)
     for v in parts.values():
-        m = np.maximum(m, v)
-    ed = _colour_match(ed, orig, (m < 0.05) & (np.abs(ed - orig).mean(-1) < 30))
-    m = m[..., None]
-    bg[a:a + HC] = (orig * (1 - m) + ed * m).clip(0, 255).astype(np.uint8)
+        seed |= v > 0.5
+    ed = _colour_match(ed, orig, ~cv2.dilate(seed.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+                       & (np.abs(ed - orig).mean(-1) < 30))
+    m = _whole(seed, orig, ed)[..., None]
+    base = bg[a:a + HC].astype(np.float32)
+    bg[a:a + HC] = (base * (1 - m) + ed * m).clip(0, 255).astype(np.uint8)
     if report is not None:
-        report[key] = dict(warp=warp.round(3).tolist(), **{k: float(v.mean()) for k, v in parts.items()})
+        report[key] = dict(warp=warp.round(3).tolist(), seed=round(float(seed.mean()), 3), mask=round(float((m > 0.5).mean()), 3))
     return bg
 
 
-def apply(bg, report=None):
+def apply(bg, ref=None, report=None):
+    ref = bg.copy() if ref is None else ref
     for key in CROPS:
-        bg = blend(bg, key, report=report)
+        bg = blend(bg, key, ref, report=report)
     return bg
