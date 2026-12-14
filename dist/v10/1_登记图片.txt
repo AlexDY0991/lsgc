@@ -1,0 +1,20 @@
+(async function(){
+function findImgs(){var out=[],docs=[document];
+ document.querySelectorAll('iframe').forEach(function(f){try{if(f.contentDocument)docs.push(f.contentDocument);}catch(e){}});
+ docs.forEach(function(d){d.querySelectorAll('img').forEach(function(im){
+  var u=im.getAttribute('data-src')||im.getAttribute('src')||'';
+  if(u.indexOf('mmbiz.qpic.cn')<0)return;
+  out.push({u:u,w:parseInt(im.getAttribute('data-w')||'0',10),r:parseFloat(im.getAttribute('data-ratio')||'0'),el:im});});});
+ return out;}
+function orig(u){return u.replace(/\/(640|300|132|0)\?/,'/0?').replace(/^http:/,'https:');}
+function measure(u){return new Promise(function(res){var i=new Image();i.onload=function(){res([i.naturalWidth,i.naturalHeight]);};i.onerror=function(){res([0,0]);};i.src=u;});}
+var NEED={"330x200": "b_lcg", "350x180": "b_ldt", "760x726": "bigship", "300x238": "boat", "560x147": "bridge", "595x447": "card_x1", "598x450": "card_x2", "601x511": "card_x3", "604x514": "card_x4", "607x459": "card_x5", "610x520": "card_x6", "613x465": "card_x7", "616x468": "card_x8", "619x471": "card_x9", "260x420": "certificate", "644x170": "cover_auto", "330x279": "dragonlion", "130x129": "emblem", "550x61": "end2_l0", "552x60": "end2_l1", "191x51": "end2_l2", "423x51": "end2_l3", "333x51": "end2_l4", "335x51": "end2_l5", "504x52": "end2_l6", "410x53": "end2_l7", "608x57": "end2_l8", "660x402": "end_title", "383x182": "end_year9", "150x201": "giftbag", "480x360": "glow_gold", "940x640": "glow_ship", "480x287": "knoll", "258x66": "logo_word", "120x231": "model", "150x177": "orb", "1080x1266": "preface", "672x103": "rang_title", "280x315": "sail", "451x116": "sail_tip", "150x150": "seal1", "150x153": "seal2", "150x156": "seal3", "150x159": "seal4", "150x162": "seal5", "150x165": "seal6", "150x168": "seal7", "150x171": "seal8", "150x174": "seal9", "168x256": "sheep_big", "140x194": "sheep_mid", "118x160": "sheep_small", "760x150": "ship_shadow", "1080x1330": "slice_end2", "1080x1926": "slice_ending", "1080x2250": "slice_p1", "1080x2822": "slice_p2", "1080x1502": "slice_x1", "1080x1505": "slice_x2", "1080x1508": "slice_x3", "1080x1511": "slice_x4", "1080x1514": "slice_x5", "1080x1517": "slice_x6", "1080x1520": "slice_x7", "1080x1523": "slice_x8", "1080x1526": "slice_x9", "92x98": "t_a", "121x88": "t_bb", "160x88": "t_bbb", "230x204": "trophy", "220x128": "wupeng"};var KEY="lishang_imgmap_v10";var imgs=findImgs();if(!imgs.length){alert('这一页里没有找到已上传的图片。请先把图片拖进正文，等全部上传完成再运行。');return;}
+var map={},seen={},dup={};for(var k=0;k<imgs.length;k++){var it=imgs[k],u=orig(it.u),w=it.w,h=it.r?Math.round(it.w*it.r):0;
+ if(!w||!h){var s=await measure(u);w=s[0];h=s[1];}
+ var key=w+'x'+h;seen[key]=u;
+ if(!NEED[key]){var near=Object.keys(NEED).filter(function(q){var p=q.split('x');return Math.abs(p[0]-w)<=1&&Math.abs(p[1]-h)<=1;});if(near.length===1)key=near[0];}
+ if(NEED[key]){if(map[NEED[key]]&&map[NEED[key]]!==u)dup[NEED[key]]=1;map[NEED[key]]=u;}}
+var dl=Object.keys(dup);if(dl.length)alert('注意：这些图在页面里有两张同样大小的不同图片：'+dl.join('、')+'\n如果是同一张图传了两次，可以忽略；如果这篇草稿里混有旧版本的图片，请新建一篇草稿，只放这次“图床图片”里的图，再运行一次。');var all=Object.keys(NEED).map(function(k){return NEED[k];}),lack=all.filter(function(n){return !map[n];});
+localStorage.setItem(KEY,JSON.stringify(map));
+alert('找到 '+imgs.length+' 张图片，认出 '+Object.keys(map).length+' / '+all.length+' 张。'+(lack.length?'\n还缺：'+lack.join('、')+'\n请把缺的图片拖进来后再运行一次。':'\n全部认出，已记住。请保存这篇草稿（不要删），然后去正文草稿运行第 2 段代码。'));
+console.log('图片对照表',map,'页面里的尺寸',seen);})();
