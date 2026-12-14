@@ -65,7 +65,27 @@
   "C1": "C1a",
   "C2": "C2b",
   "C3": "C3b",
-  "C4": null
+  "C4": null,
+  "S1": "S1a"
  },
- "review": "All candidates added cherry trees and benches / flower beds on the right bank as asked, but every one kept the blurred tile joins exactly as they were. C4 (join only) is unused; the join at 6240 is repaired by build/v10_seam.py, the joins at 4800 / 7680 are left as before."
+ "review": "All candidates added cherry trees and benches / flower beds on the right bank as asked, but every one kept the blurred tile joins exactly as they were. C4 (join only) is unused; the join at 6240 is repaired by build/v10_seam.py, the joins at 4800 / 7680 are left as before.",
+ "S1": {
+  "rc": 0,
+  "nodeId": "node_myth8fes09",
+  "submitId": "15349dc1-86d0-48a9-b367-2270d3ec6b8e",
+  "ok": true,
+  "error": null,
+  "raw": null,
+  "resources": [
+   "e74b7232-541b-4d86-add2-a47655f29d58",
+   "503580f0-23bd-4e2a-a19f-66100f6552b9"
+  ],
+  "files": [
+   "assets/v10/gen_s1/S1a.png",
+   "assets/v10/gen_s1/S1b.png"
+  ],
+  "reference": "04b44fdc-41a3-4a89-b493-358a52b3284b",
+  "chosen": "S1a",
+  "review": "Both filled the grey strip cleanly (walls, path, lawn continuous, even sharpness). S1a kept: two lawn trees and a hydrangea bed on the right bank; S1b added a new side path."
+ }
 }
