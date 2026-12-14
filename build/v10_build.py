@@ -133,10 +133,13 @@ def images(bg, cards, p1, p2, e2):
 
 
 def background():
-    import v5_cert, v5_season, v10_patch
+    import v5_cert, v5_season, v10_patch, v10_seam
     v10_look.use()
     bg = np.load(A("work", "bg_landmarks.npy"))
-    bg = v10_patch.apply(bg)
+    rep = {}
+    bg = v10_patch.apply(bg, report=rep)               # 即梦 edits: cherries (C1, C2), right bank (C1-C3)
+    bg = v10_seam.apply(bg, report=rep)                # the blurred tile join at 6240
+    print("background edits:", json.dumps(rep, ensure_ascii=False))
     v5_cert.board(bg)
     return v5_season.grade(bg)
 

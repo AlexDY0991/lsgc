@@ -3,19 +3,18 @@
 For each crop that has a chosen result in assets/v10/edits/<key>.png:
   1. resize to the crop (1080x1920), match its colours to the original (per-channel linear fit), align with ECC (affine)
   2. take only what was meant to change:
-       cherry  new pink blossom that was not pink before (C1, C2), grown a little and feathered
-       bank    pixels that changed noticeably inside the right-bank strip of the crop (all but C4)
-       seam    a band across the old tile join (C2: row 4800, C3: 6240, C4: 7680), full width
+       cherry  each new cherry tree whole: the changed areas that contain new pink blossom (C1, C2), feathered
+       bank    pixels that changed noticeably inside the right-bank strip of the crop (C1-C3)
   3. blend into the scroll; everything else stays pixel-identical.
-(The joins cannot be fixed by re-blending: the lower tile itself is blurred for ~90 rows below each join.)"""
+Chosen results (assets/v10/gen_1042/): C1a, C2b, C3b. The edits kept the blurred tile joins as they were (C4 was only
+for a join and is not used), so the joins are repaired separately by build/v10_seam.py."""
 import sys, os
 sys.path.insert(0, "/home/user/lishang-dashiji/build")
 from recover_common import *
 import numpy as np, cv2
 
 EDITS = A("assets", "v10", "edits")
-CROPS = {"C1": 1300, "C2": 3060, "C3": 4980, "C4": 6900}
-SEAMS = {"C2": 4800, "C3": 6240, "C4": 7680}
+CROPS = {"C1": 1300, "C2": 3060, "C3": 4980}
 CHERRY = ("C1", "C2")
 BANK = {"C1": (560, 1080), "C2": (560, 1080), "C3": (620, 1080)}    # x range of the right-bank strip in the crop
 HC = 1920
@@ -30,7 +29,7 @@ def _pink(rgb):
 def _colour_match(ed, orig, keep):
     out = ed.copy()
     for c in range(3):
-        x, y = ed[..., c][keep], orig[..., c][keep]
+        x, y = ed[..., c][keep].astype(np.float64), orig[..., c][keep].astype(np.float64)   # float32 fit is unstable
         k, b = np.polyfit(x, y, 1)
         out[..., c] = ed[..., c] * k + b
     return out.clip(0, 255)
@@ -66,7 +65,16 @@ def masks(key, orig, ed):
         n, lab, st, _ = cv2.connectedComponentsWithStats(new.astype(np.uint8), 8)
         keep = np.zeros(n, bool)
         keep[1:] = st[1:, cv2.CC_STAT_AREA] >= 120
-        parts["cherry"] = np.clip(_soft(keep[lab], 9, 4) * 1.3, 0, 1)
+        bloom = keep[lab]
+        # the whole changed area around each new blossom (trunk, shadow, the old green crown it replaces)
+        d = cv2.GaussianBlur(np.abs(ed - orig).mean(-1), (0, 0), 3)
+        ch = cv2.dilate((d > 16).astype(np.uint8), np.ones((5, 5), np.uint8))
+        n2, lab2, st2, _ = cv2.connectedComponentsWithStats(ch, 8)
+        hit = np.zeros(n2, bool)
+        hit[np.unique(lab2[bloom])] = True
+        hit[0] = False
+        hit[st2[:, cv2.CC_STAT_AREA] > 60000] = False                   # not a tree: a big re-rendered patch
+        parts["cherry"] = np.clip(_soft(hit[lab2] | bloom, 6, 4) * 1.3, 0, 1)
     if key in BANK:
         x0, x1 = BANK[key]
         d = cv2.GaussianBlur(np.abs(ed - orig).mean(-1), (0, 0), 4)
@@ -78,11 +86,6 @@ def masks(key, orig, ed):
         m = _soft(keep[lab], 14, 7)
         ramp = np.clip((np.arange(d.shape[1]) - x0) / 40.0, 0, 1)[None]
         parts["bank"] = np.clip(m * 1.2, 0, 1) * ramp
-    if key in SEAMS:
-        s = SEAMS[key] - CROPS[key]
-        r = np.arange(HC, dtype=np.float32)
-        band = np.clip(np.minimum(r - (s - 90), (s + 140) - r) / 35.0, 0, 1)
-        parts["seam"] = np.repeat(band[:, None], orig.shape[1], 1)
     return parts
 
 

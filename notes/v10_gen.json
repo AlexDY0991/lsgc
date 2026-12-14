@@ -1,0 +1,71 @@
+{
+ "C1": {
+  "rc": 0,
+  "nodeId": "node_gvh7qcyy1a",
+  "submitId": "2b46edcc-70a4-4337-983d-1a878c590668",
+  "ok": true,
+  "error": null,
+  "raw": null,
+  "resources": [
+   "12289bf5-e64b-48d2-b8bc-86fe1f5391bc",
+   "b20b513e-52ef-49f6-9d66-ced87a4e253f"
+  ],
+  "files": [
+   "assets/v10/gen_1042/C1a.png",
+   "assets/v10/gen_1042/C1b.png"
+  ]
+ },
+ "C2": {
+  "rc": 0,
+  "nodeId": "node_ven5mejyvh",
+  "submitId": "c7f308ba-6efc-4545-8a1e-5d4b0aed9968",
+  "ok": true,
+  "error": null,
+  "raw": null,
+  "resources": [
+   "775d1467-6d6c-44ae-8df1-874f1e15d629",
+   "0ea32718-05e0-4417-8968-0b71d8ac2e5a"
+  ],
+  "files": [
+   "assets/v10/gen_1042/C2a.png",
+   "assets/v10/gen_1042/C2b.png"
+  ]
+ },
+ "C3": {
+  "rc": 0,
+  "nodeId": "node_ntqxwtzry8",
+  "submitId": "74ea2038-512d-4186-a296-980914c4939b",
+  "ok": true,
+  "error": null,
+  "raw": null,
+  "resources": [
+   "50dc236d-8e25-4ab7-a290-c2c920adf4a3",
+   "012c1d54-d462-4ee0-9b99-6c796ca151d0"
+  ],
+  "files": [
+   "assets/v10/gen_1042/C3a.png",
+   "assets/v10/gen_1042/C3b.png"
+  ]
+ },
+ "C4": {
+  "rc": 0,
+  "nodeId": "node_sv6xh4wtaa",
+  "submitId": "8e539105-85d2-4520-a860-1ab93ef75fe6",
+  "ok": true,
+  "error": null,
+  "raw": null,
+  "resources": [
+   "3cdd30bc-ad67-4bb5-b670-c446bb0cd4ab"
+  ],
+  "files": [
+   "assets/v10/gen_1042/C4a.png"
+  ]
+ },
+ "chosen": {
+  "C1": "C1a",
+  "C2": "C2b",
+  "C3": "C3b",
+  "C4": null
+ },
+ "review": "All candidates added cherry trees and benches / flower beds on the right bank as asked, but every one kept the blurred tile joins exactly as they were. C4 (join only) is unused; the join at 6240 is repaired by build/v10_seam.py, the joins at 4800 / 7680 are left as before."
+}
