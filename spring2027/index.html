@@ -3,8 +3,11 @@
 <style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"three":"/newyear2027/node_modules/three/build/three.module.js","three/addons/":"/newyear2027/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
-const TX='小羊百货年供应今日瓜子花生糖果布匹禁止顶撞顾客先进福春兽杭州丝绸兰南京成衣楼上云阁酒店新棉袄·丁未烟花不得插队除夕二月五星期五乳精丁未糕点号服务公约一三四元角分斤满意请排';
+const TX='小羊百货年供应今日瓜子花生糖果布匹禁止顶撞顾客先进福春兽杭州丝绸兰南京成衣楼上云阁酒店新棉袄·丁未烟花不得插队除夕二月五星期五乳精丁未糕点号服务公约一三四元角分斤满意请排买想件多少钱吼声收讫应条祝您大吉羊贺岁〇';
 await Promise.all([['900 60px "Noto Serif SC"'],['60px "ZCOOL XiaoWei"'],['60px "ZCOOL KuaiLe"'],['60px "Ma Shan Zheng"']].map(([f])=>document.fonts.load(f,TX)));
-const q=new URLSearchParams(location.search),sc=+(q.get('scale')||.5);const {build}=await import('./src/frames.js');const F=await build(document.getElementById('c'),Math.round(1920*sc),Math.round(1080*sc),q.get('f')||'wide',q);
-window.shot=(n)=>{F.eng.frame(0,F.update||(()=>{}),{samples:n,shutter:0});const g=F.eng.r.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));};window.ready=true;
+const q=new URLSearchParams(location.search),sc=+(q.get('scale')||.5),cv=document.getElementById('c'),W=Math.round(1920*sc),H=Math.round(1080*sc);
+if(q.get('shot')){const {open}=await import('./src/film.js');window.film=await open(cv,W,H,q.get('shot'));}
+else{const {build}=await import('./src/frames.js');const F=await build(cv,W,H,q.get('f')||'wide',q);
+window.shot=(n)=>{F.eng.frame(0,F.update||(()=>{}),{samples:n,shutter:0});const g=F.eng.r.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));};}
+window.ready=true;
 </script></html>

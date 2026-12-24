@@ -83,9 +83,9 @@ export class Engine {
       const L = this.look, c = L.center, cam = this.cam;
       const u = halton(i + 1, 2), v = halton(i + 1, 3), a = halton(i + 1, 5), b = halton(i + 1, 7);
       const placed = (l, dir, box) => { dir.normalize(); l.target.position.copy(c); l.position.copy(c).addScaledVector(dir, 40); l.target.updateMatrixWorld(); const s = l.shadow.camera; if (s.right !== box) { s.left = -box; s.right = box; s.top = box; s.bottom = -box; s.near = 1; s.far = 80; s.updateProjectionMatrix(); } };
-      const kd = L.keyDir.clone().normalize(); kd.x += (u - 0.5) * 2 * L.keySoft; kd.y += (v - 0.5) * 2 * L.keySoft; placed(this.key, kd, L.shadowBox);
+      const kd = L.keyDir.clone().normalize(); kd.x += (u - 0.5) * 2 * L.keySoft; kd.y += (v - 0.5) * 2 * L.keySoft; const alt = this.altShadow, doK = !alt || i % 2 === 0, doD = !alt || i === 0 || i % 2 === 1; this.key.shadow.autoUpdate = this.dome.shadow.autoUpdate = !alt; if (alt) { this.key.shadow.needsUpdate = doK; this.dome.shadow.needsUpdate = doD; } if (doK) placed(this.key, kd, L.shadowBox); // altShadow：两盏灯的阴影轮流更新，省一半阴影开销
       const ph = ((i + 0.5) / samples + 0.13) * Math.PI * 2 * 0.61803 * samples, rr = Math.sqrt((i + 0.5) / samples) * 0.96;
-      placed(this.dome, new THREE.Vector3(Math.cos(ph) * rr, Math.sqrt(1 - rr * rr) + 0.05, Math.sin(ph) * rr * 0.9 + 0.25), L.shadowBox * 1.1);
+      if (doD) placed(this.dome, new THREE.Vector3(Math.cos(ph) * rr, Math.sqrt(1 - rr * rr) + 0.05, Math.sin(ph) * rr * 0.9 + 0.25), L.shadowBox * 1.1);
       // 景深 + 亚像素
       cam.updateMatrixWorld(); cam.updateProjectionMatrix();
       const la = a * Math.PI * 2, lr = Math.sqrt(b) * L.aperture * (samples > 3 ? 1 : 0);

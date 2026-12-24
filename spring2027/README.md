@@ -1,6 +1,7 @@
-# 丽尚国潮 2027 春节片（定调阶段）
+# 《年兽买新袄》· 丽尚国潮 2027 羊年春节片
 
-毛毡布偶定格动画的风格测试，主角是小羊（2027 丁未羊年）和来买新袄的年兽。画面全部由代码生成。
+45 秒，毛毡布偶定格动画风格。除夕夜快打烊，怕红的年兽挤进百货大楼买新袄；三个柜台的小羊面无表情地接待它；价钱是“吼一声”。
+它在楼顶吼出新年第一声，丽尚国潮大字逐个亮起。画面、配乐、音效全部由代码生成，不用真人，也不用 AI 生成平台。
 小丽、标志、字标、slogan 都用官方原图，不重画。渲染核心和官方素材与 `../newyear2027` 共用，先在那边运行 `npm install`。
 
 ## 品牌怎么进故事
@@ -18,15 +19,48 @@
 | 四瓣窗形（集团简介的图形） | 试衣间的海棠窗 |
 | slogan“让世界听见东方之潮” | 年兽穿上新袄后吼出的新年第一声 |
 
+## 13 个镜头
+
+| 秒 | 镜头 | 内容 |
+|---|---|---|
+| 0 | title | 片名一个字一个字拍上去，小羊羔探头 |
+| 2.5 | shop | 大楼全景，脚步声把柜台震得直跳，年兽挤进门 |
+| 8.5 | abacus | 柜员打算盘，影子压下来，慢慢抬头；糖罐里的羊躲进糖里 |
+| 11.5 | ask | 年兽小声说想买件新袄 |
+| 14.5 | silk | 杭州丝绸柜台亮布，亮到红布，年兽吓得跳起来 |
+| 19 | measure | 南京成衣柜台量身，年兽怕痒 |
+| 21.5 | wear | 跳切穿上红袄；崩掉一颗扣子；小丽监工 |
+| 25 | price | 兰州百货柜台开价：吼一声 |
+| 28.5 | clock | 零点 |
+| 30 | breath | 楼顶憋气，第一次只吼出一声“嗷” |
+| 34.5 | roar | 新年第一声：大字逐个亮，标语落下，放烟花 |
+| 39.5 | paid | 盖章“收讫” |
+| 41.5 | end | 标志、字标、slogan、祝您羊年大吉 |
+
+节奏和字幕在 `src/film.json`，动作在 `src/film.js`。
+
 ## 运行
 
 ```bash
-node tools/shot.cjs wide out/wide.png 32 1        # 画面名：wide / close / nian / roof；参数：采样数、缩放
-python3 tools/film.py out/wide.png out/wide.jpg   # 胶片调色
+node tools/render.mjs out/final --scale 1 --samples 10 --workers 3   # 渲染，可断点续渲；相同画面只渲一次
+tools/master.sh                                                      # 配乐 + 响度母带 → out/master.wav
+python3 tools/film.py out/final out/film.mp4 --wav out/master.wav    # 胶片后期、字幕、编码
+python3 tools/contact.py out/final out/sheet.jpg 6 320 silk:3,33,40  # 拼样片检查
+node tools/shot.cjs wide out/wide.png 32 1                           # 单渲一张定调图：wide / close / nian / roof
+python3 tools/film.py out/wide.png out/wide.jpg --grade              # 单张调色
 ```
 
+## 怎么做成定格的感觉
+
+- 一秒 12 格，每格是一个摆好的姿势；手臂、爪子、嘴用“替换件”，眼皮和头单独可动。
+- 每一格算成一份“状态”，状态相同就用同一张画面；颗粒、灰尘、片门抖动逐帧变化，所以停顿时画面也不会死。
+- 吼之前，声音是窄频的老收音机声；吼出来那一刻全频打开，对应“让世界听见”。
+
+## 文件
+
 - `src/kit.js` 材质：毛毡、布纹、绒毛、羊毛卷、长毛、线迹、玻璃眼珠
-- `src/puppets.js` 角色：小羊、年兽
-- `src/brand.js` 品牌件：标志与字标、三城柜台牌、海棠窗、吊牌、纸袋、标语、兰州夜景、烟花
-- `src/shop.js` 布景与道具
-- `src/frames.js` 四张定调图的构图、灯光、镜头
+- `src/puppets.js` 角色：小羊、年兽，以及它们的动作接口
+- `src/brand.js` 品牌件：标志与字标、楼顶大字、三城柜台牌、海棠窗、吊牌、纸袋、标语、兰州夜景、烟花
+- `src/shop.js` 道具；`src/sets.js` 四个布景
+- `src/film.js` 整片；`src/frames.js` 四张定调图
+- `tools/score.py` 配乐和音效；`tools/subs.mjs` 字幕排版
