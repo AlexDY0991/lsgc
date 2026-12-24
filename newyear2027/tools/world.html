@@ -1,0 +1,8 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import {Engine,THREE} from '/src/core.js'; import {makeWorld,R} from '/src/world.js'; import {envMap} from '/src/env.js';
+const e=new Engine(document.getElementById('c'),1280,720); envMap(e); const W=makeWorld(e.scene);
+window.shot=(o)=>{ W.wheel.rotation.z=o.s/R; W.sky.a.value.set(o.a||'#f5b85e'); W.sky.b.value.set(o.b||'#fdebc6'); W.hills.forEach((h,i)=>{h.m.rotation.z=o.s/R*h.k; h.m.material.color.set((o.h||['#c9783d','#dc9a5c','#ebbd86'])[i]);}); W.sun.scale.setScalar(2.4); W.sun.position.set(-4,5,-24); W.sunU.c.value.set(o.sun||'#fff3d2'); W.sunU.cut.value=o.cut||0; if(o.cut!=null){W.sun.position.set(0,4,-24);W.sun.scale.setScalar(4);};
+ W.clouds.forEach((c,i)=>c.m.position.set(c.x-17,c.y,c.z)); W.geese.forEach((g)=>{g.g.visible=!!o.g; g.g.position.set(g.x*14-7,3.5+g.y*3.5,-1-g.z*6);}); W.waves.forEach((w,i)=>{w.visible=!!o.w;w.position.y=[1.6,.7,-1.2,-2.2][i];}); for(let i=0;i<7;i++)W.setFire(i,i*3-9,6+(i%3),-12,2.6,o.w?.45:0,'#ffcf7a'); W.beams.forEach(b=>b.material.uniforms.k.value=o.bm||0);
+ e.cam.position.set(...(o.p||[0,3.4,16]));e.cam.fov=o.f||32;e.cam.lookAt(...(o.l||[0,2.1,0])); e.look.focus=16; e.look.shadowBox=11; e.frame(0,()=>{},{samples:o.n||5}); }; window.ready=1;
+</script>

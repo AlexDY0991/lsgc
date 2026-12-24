@@ -1,0 +1,11 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import {Engine,THREE} from '/src/core.js'; import * as K from '/src/cast.js'; import {felt,mesh} from '/src/sculpt.js'; import {envMap} from '/src/env.js';
+const e=new Engine(document.getElementById('c'),1600,900); envMap(e);
+const p=mesh(new THREE.PlaneGeometry(80,80),felt({color:0xf3e3c8,fuzz:0}),false);p.rotation.x=-1.57;e.scene.add(p); e.scene.background=new THREE.Color(0xf3e3c8);
+const h=K.makeHorse(), x=await K.makeXiaoli(), s=K.makeSheep(), g=K.makeGoose(K.gooseGeo());
+h.pel.add(x.root); x.root.position.copy(h.seat); e.scene.add(h.root,s.root,g); h.root.position.set(-1.6,0,0); s.root.position.set(3,0,.6); s.root.rotation.y=-.7; g.position.set(3.4,3.2,-1);
+const q=new URLSearchParams(location.search);
+window.shot=(o)=>{ h.pose({ph:o.ph??.1,run:o.run??1,shadesK:o.sh||0}); h.root.rotation.y=o.ry??-.3; x.root.rotation.y=-h.root.rotation.y+(o.hy??0); x.pose({flap:o.flap??.15,tilt:.04,turn:-h.root.rotation.y,blink:o.bk||0}); s.pose({});
+ e.cam.position.set(...(o.p||[0,3,15]));e.cam.fov=o.f||28;e.cam.lookAt(...(o.l||[.6,2.1,0])); e.look.focus=e.cam.position.distanceTo(new THREE.Vector3(...(o.l||[.6,2.1,0]))); e.frame(0,()=>{},{samples:o.n||8}); }; window.ready=1;
+</script>

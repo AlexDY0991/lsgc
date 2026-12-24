@@ -1,0 +1,3 @@
+(async()=>{const {chromium}=require('playwright');const {serve}=await import('./server.mjs');const s=await serve();
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-gpu-rasterization']});const p=await b.newPage({viewport:{width:1920,height:1080}});p.on('console',m=>console.log(m.text()));p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:${s.port}/tools/bench.html`);await p.waitForFunction('window.ready');console.log(await p.evaluate('info'));for(const n of [1,1,8,8])console.log(n,await p.evaluate(`go(${n})`));await p.screenshot({path:'/tmp/claude-0/s/431683581516/scratchpad/bench.png'});await b.close();s.close();})()

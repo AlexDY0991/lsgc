@@ -1,0 +1,10 @@
+<!doctype html><body style="margin:0"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type=module>
+import {Engine,THREE} from '/src/core.js';
+const e=new Engine(document.getElementById('c'),1920,1080); const g=new THREE.SphereGeometry(.5,32,24); const m=new THREE.MeshStandardMaterial({color:0xcc4433,roughness:.9});
+for(let i=0;i<120;i++){const s=new THREE.Mesh(g,m);s.position.set((i%12)-6,(i/12|0)*.9-2,-(i%5));s.castShadow=s.receiveShadow=true;e.scene.add(s);}
+const p=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0xeeddbb}));p.rotation.x=-1.57;p.position.y=-2.5;p.receiveShadow=true;e.scene.add(p);
+e.cam.position.set(0,4,14);e.cam.lookAt(0,1,0);
+window.go=(n)=>{const a=performance.now(); e.frame(0,()=>{},{samples:n}); const px=new Uint8Array(4); e.r.getContext().readPixels(0,0,1,1,6408,5121,px); return performance.now()-a;};
+const gl=e.r.getContext(), d=gl.getExtension('WEBGL_debug_renderer_info'); window.info=d?gl.getParameter(d.UNMASKED_RENDERER_WEBGL):'?'; window.ready=1;
+</script>

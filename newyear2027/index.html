@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>一线跨年 · 丽尚国潮 2026→2027</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/noto-serif-sc/900.css"><link rel="stylesheet" href="/node_modules/@fontsource/noto-serif-sc/700.css"><link rel="stylesheet" href="/node_modules/@fontsource/zcool-kuaile/400.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#000;overflow:hidden}#stage{position:relative;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}canvas{position:absolute;inset:0;width:1920px;height:1080px;display:block}#ui{position:absolute;inset:0;font-family:'Noto Serif SC',serif;font-weight:900;color:#fff8ea}
+#ui i{font-style:normal;display:inline-block;will-change:transform}
+.open{position:absolute;right:120px;top:300px;text-align:center;color:#8c0e17}.open .yr{display:block;font-size:104px;letter-spacing:.1em;line-height:1;margin-bottom:30px;padding-left:.1em}.open .big{font-size:176px;line-height:1.1;display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+.mie{position:absolute;font-weight:400;font-family:'ZCOOL KuaiLe','Noto Serif SC',serif;color:#fff4dc;font-size:150px;text-shadow:0 6px 0 #8c0e17,0 10px 22px rgba(0,0,0,.35)}.mie i{display:inline-block}.m1{left:1010px;top:300px}.m2{left:1500px;top:590px;font-size:92px;color:#c4101b;text-shadow:none}
+.scroll{position:absolute;top:-10px;left:104px;width:226px;transform-origin:50% 0;filter:drop-shadow(0 14px 18px rgba(50,10,10,.28))}.silk{overflow:hidden;width:226px;background:var(--bg);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 4px);border-left:9px solid #d9a244;border-right:9px solid #d9a244}.in{height:724px;padding-top:44px;text-align:center;color:var(--fg)}.in i{display:block!important}.nm{font-size:146px;line-height:1.08}.ln{width:92px;height:4px;margin:20px auto 16px;background:#d9a244}.ds{font-size:66px;line-height:1.2;font-weight:700}
+.rod{position:absolute;top:0;left:-22px;width:270px;height:28px;border-radius:14px;background:linear-gradient(#8a5a36,#5a321c 60%,#3d2010);box-shadow:inset 26px 0 0 #d9a244,inset -26px 0 0 #d9a244}
+.c1{--bg:#8c0e17;--fg:#fff1d4}.c2{--bg:#fbf1dc;--fg:#8c0e17}.c3{--bg:#0f4f4c;--fg:#fff4dc}
+.count{position:absolute;left:0;right:0;top:64px;height:280px;display:grid;place-items:center;color:#ffe2a0}.count i{font-size:230px;line-height:1}.count .ring{position:absolute;left:50%;top:50%;width:280px;height:280px;margin:-140px;border:5px solid #ffe2a0;border-radius:50%}
+.ny{position:absolute;left:0;right:0;top:74px;text-align:center;font-size:196px;line-height:1.1;letter-spacing:.06em;padding-left:.06em;color:#fff6e0;text-shadow:0 6px 0 rgba(140,14,23,.55),0 10px 40px rgba(120,10,10,.35)}
+.end{position:absolute;inset:0;color:#8c0e17}.wmw{position:absolute;left:0;right:0;top:488px;height:150px;overflow:hidden;text-align:center}.wm{height:144px}.slw{position:absolute;left:0;right:0;top:674px;text-align:center}.sl{height:98px}.hny{position:absolute;left:0;right:0;top:802px;display:flex;justify-content:center;align-items:center;gap:30px;font-size:58px;font-weight:700;letter-spacing:.14em}.hny em{font-style:normal;padding-left:.14em}.hny span{width:84px;height:3px;background:#d9a244}
+</style>
+<div id="stage"><canvas id="c"></canvas><div id="ui"></div></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import { makeFilm, DUR, FPS } from '/src/film.js'; import { makeCaptions } from '/src/captions.js';
+const q = new URLSearchParams(location.search), sc = +(q.get('scale') || 1), W = Math.round(1920 * sc), H = Math.round(1080 * sc);
+document.getElementById('stage').style.transform = `scale(${sc})`; const cap = makeCaptions();
+await Promise.all([document.fonts.load("900 100px 'Noto Serif SC'", '马不停蹄兰州全城溜鹅南京国潮大秀杭乔迁焕新三二一羊帆起潮2026'), document.fonts.load("700 60px 'Noto Serif SC'", '全城溜鹅国潮大秀乔迁焕新2027 新年快乐')]);
+const film = await makeFilm(document.getElementById('c'), W, H); await Promise.all([...document.images].map((i) => i.decode().catch(() => 0))); await new Promise((r) => setTimeout(r, 300));
+window.__comp = { width: 1920, height: 1080, fps: FPS, duration: DUR };
+window.__seek = async (t, samples = 8) => { cap(t); film.eng.frame(t, film.update, { samples, shutter: 0.5 / FPS, seed: Math.round(t * FPS) }); };
+window.shot = (o) => window.__seek(o.t, o.n || 4); window.ready = 1;
+if (q.has('play')) { const go = async (t) => { await __seek(t % DUR, 1); requestAnimationFrame(() => go(performance.now() / 1000)); }; go(0); }
+</script></html>
