@@ -42,7 +42,7 @@ A2 = [(0, 'E4', .5), (.5, 'G4', .5), (1, 'A4', .5), (1.5, 'B4', .5), (2, 'D5', 1
 # ---------- ① 片头：五个字五声木琴 ----------
 add(noise(.5, 80, 5000, 7), 0, .10, 0, .1, 'fx')
 for i, n in enumerate(['G4', 'A4', 'B4', 'D5', 'G5']): t = at('title', 3 + 3 * i); add(xylo(hz(n)), t, .42, 0, .25); add(pizz(hz(n) / 2), t, .26, -.1, .2); add(slap(.08), t, .22, 0, .1, 'fx')
-add(cymbal(1.0, 5), at('title', 18), .10, .2, .2, 'drum'); mel(at('title', 18), [(0, 'E5', .5), (.5, 'D5', .5), (1, 'G4', 1)], xy, .34); oom(at('title', 18), [G_], .7); add(baa(.24, 520), at('title', 22), .20, .4, .2, 'fx')
+add(cymbal(1.0, 5), at('title', 18), .10, .2, .2, 'drum'); mel(at('title', 18), [(0, 'E5', .5), (.5, 'D5', .5), (1, 'G4', 1)], xy, .34); oom(at('title', 18), [G_], .7); add(baa(.24, 330), at('title', 25), .20, .4, .2, 'fx')
 # ---------- ② 百货大楼 ----------
 t = S['shop']; oom(t, [G_, E_], .85); mel(t, A1[:3] + [(1.5, 'E5', .5), (2, 'D5', 1)], xy, .34); mel(t, A1[:3] + [(1.5, 'E5', .5), (2, 'D5', 1)], clar, .13, -.2)
 for i, k in enumerate((18, 27, 36, 45)): q = at('shop', k); thump(q, .7 + .1 * i); rattle(q, .7 + .15 * i)
@@ -81,7 +81,7 @@ q = at('clock', 12); add(wood(820, .1), q, .4, 0, .4, 'fx'); add(gong(130, 4.0),
 wind = filt(rng.standard_normal(int(4.4 * SR)), 'bandpass', [250, 900], 1); add(wind * (.6 + .4 * np.sin(TAU * .3 * T(4.4)[:len(wind)])) * env(len(wind), .6, .2), S['breath'], .05, 0, .1, 'fx')
 def inhale(t, d, g): x = filt(rng.standard_normal(int(d * SR)), 'bandpass', [500, 3200], 1); u = np.arange(len(x)) / len(x); add(x * u ** 1.4 * env(len(x), .05, .03), t, g, 0, .1, 'fx')
 inhale(at('breath', 15), .75, .38); beast(at('breath', 25), .24, 330, 250, .30, ((800, .2, 1), (1300, .2, .7), (2700, .15, .3)), 0); add(wood(1250, .05), at('breath', 29), .2, .3, .2, 'fx'); add(wood(1250, .05), at('breath', 31), .16, -.3, .2, 'fx')
-[add(baa(.2, f), at('breath', k), .22, .35, .25, 'fx') for k, f in ((34, 540), (39, 570), (44, 610))]; inhale(at('breath', 42), .98, .62)
+[add(baa(.2, f), at('breath', k), .27, p, .25, 'fx') for k, f, p in ((33, 290, -.6), (36, 340, -.35), (39, 405, .5))]; inhale(at('breath', 42), .98, .62)
 for i in range(10): add(taiko(70 + 2 * i, .3, .3), at('breath', 44) + i * .083, .06 + .025 * i, 0, .2, 'drum')
 # ---------- ⑪ 新年第一声 ----------
 def roar(d=2.15):
@@ -103,7 +103,7 @@ for k, x in ((3, .7), (15, -.7)): firework(at('paid', k), x, .22)
 # ---------- ⑬ 落版 ----------
 t = S['end']; drum(t, .9, 52); add(gong(98, 4), t, .28, 0, .5); add(cymbal(2.6, 1.6), t, .2, .1, .4, 'drum'); [add(zheng(hz(n), 3.2), t, .26, p, .4) for n, p in (('G2', -.3), ('D3', -.1), ('B3', .1), ('G4', .3))]
 mel(t, [(0, 'G5', .5), (.5, 'A5', .5), (1, 'B5', .5), (1.5, 'D6', .5), (2, 'B5', .5), (2.5, 'A5', .5), (3, 'G5', 1.2)], xy, .34, .1, .4); mel(t, [(1, 'B4', 1), (2, 'D5', 1), (3, 'G4', 2)], erhu, .32, -.2, .5); oom(t + .5, [C_], .5); [add(zheng(hz(n), 2.6), t + 1.5, .22, p, .45) for n, p in (('G2', -.2), ('D4', 0), ('B4', .2))]
-[add(sweep(.2, 400, 2400), at('end', k) - .05, .15, p, .15, 'fx') for k, p in ((11, -.6), (15, .6))]; add(baa(.4, 455), at('end', 23), .32, .5, .35, 'fx'); beast(at('end', 27), .22, 150, 170, .2, pan=-.5); q = at('end', 32); [add(wood(f), q + o, .3, 0, .3, 'fx') for o, f in ((0, 760), (.125, 980))]; q += .25; add(xylo(hz('G4'), .9), q, .4, 0, .4); add(xylo(hz('G5'), .9), q, .3, 0, .4); add(tuba(hz('G2'), .4), q, .34, 0, .2); drum(q, .5, 60, .4)
+[add(sweep(.2, 400, 2400), at('end', k) - .05, .15, p, .15, 'fx') for k, p in ((11, -.6), (15, -.2), (17, .15), (19, .5))]; add(baa(.4, 340), at('end', 23), .32, .5, .35, 'fx'); beast(at('end', 27), .22, 150, 170, .2, pan=-.5); q = at('end', 32); [add(wood(f), q + o, .3, 0, .3, 'fx') for o, f in ((0, 760), (.125, 980))]; q += .25; add(xylo(hz('G4'), .9), q, .4, 0, .4); add(xylo(hz('G5'), .9), q, .3, 0, .4); add(tuba(hz('G2'), .4), q, .34, 0, .2); drum(q, .5, 60, .4)
 # ---------- 混音 ----------
 L = int(1.8 * SR); tt = np.arange(L) / SR; ir = np.stack([filt(rng.standard_normal(L), 'bandpass', [220, 6500], 1) * np.exp(-tt * 3.8) for _ in range(2)], 1); ir[:int(.012 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); wet = np.stack([fftconvolve(bus['verb'][:, c], ir[:, c])[:len(bus['verb'])] for c in range(2)], 1)
 def eq(x, lo, hi, air): y = x.T; return (y + filt(y, 'lowpass', 160, 1) * (10 ** (lo / 20) - 1) + filt(y, 'highpass', 2600, 1) * (10 ** (hi / 20) - 1) + filt(y, 'highpass', 7000, 1) * (10 ** (air / 20) - 1)).T

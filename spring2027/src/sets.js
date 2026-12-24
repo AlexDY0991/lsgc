@@ -3,7 +3,6 @@ import { THREE, clamp, lerp, rng, mesh, grp, C, cloth, canvas } from './kit.js';
 import { sheepHead } from './puppets.js';
 import { P, room, shelf, counter, garland, enamelSign, chalkboard, calendar, wood, std, B, floral } from './shop.js';
 import { wordmark, emblem, medal, begoniaWindow, city, citySign, hangTag, bag, banner, garment, neonSign } from './brand.js';
-import { makeXiaoli } from '/newyear2027/src/cast.js';
 export const put = (g, o, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y += ry; o.scale.multiplyScalar(s); g.add(o); return o; };
 let _c; export const CLOTHS = () => (_c ||= [cloth({ tex: floral('#b3241f'), texScale: 1.1, kind: 'weave', scale: 60, bump: 0.008 }), cloth({ color: '#486a86', kind: 'weave', scale: 60, bump: 0.008 }), cloth({ tex: floral('#2f6a5c'), texScale: 1.1, kind: 'weave', scale: 60, bump: 0.008 }), cloth({ color: '#d29a35', kind: 'weave', scale: 60, bump: 0.008 }), cloth({ color: '#e6d8b6', kind: 'weave', scale: 60, bump: 0.008 }), cloth({ color: '#8c2f3a', kind: 'cord', scale: 26, bump: 0.02 })]);
 export function stage(eng) {
@@ -35,8 +34,8 @@ export function stage(eng) {
   const closeSet = ({ beads } = {}) => {
     shopLight(); room(sc); L.shadowBox = 6; const s = shelf(6.4, 5, { fill: (c, i, r, w, h) => stock(c, i + 1, r, w, h) }); s.position.set(0, 0, -3.4); sc.add(s); const c = counter(6); c.position.set(0, 0, 0.35); sc.add(c);
     const abs = (beads || [4]).map((sd) => { const ab = P.abacus(0.95, 0.42, sd); put(sc, ab, -0.32, 1.17, 0.3, 0.03); ab.rotation.x = -1.15; return ab; }); put(sc, P.mug(), -1.42, 1.15, 0.25, 0.35, 1.3); put(sc, P.pastry(3), -1.95, 1.15, -0.05, 0.1, 1.2); put(sc, P.pastry(4), -1.95, 1.36, -0.05, -0.1, 1.2);
-    // 糖罐里多了一只羊
-    const jr = P.jar(0.46, 1.0, 5, undefined, 0.44, (p) => p.distanceTo(new THREE.Vector3(0.0, 0.62, 0.1)) > 0.25), J = grp(jr); const lh = sheepHead({ seed: 9, wool: '#f8f0de', face: '#efd2ab', lid: [0.12, 0.12], look: [-0.25, 0.02], iris: '#c07a1e' }); lh.scale.setScalar(0.66); lh.position.set(0.0, 0.61, 0.02); lh.rotation.set(-0.02, -0.16, -0.1); { const p = new THREE.PointLight('#fff0d8', 0.28, 1.6, 1.6); p.position.set(-0.1, 0.8, 0.75); J.add(p); } J.add(lh); { const md = medal(0.13, { fg: '#fff3d2' }); md.position.set(-0.03, 0.2, 0.462); J.add(md); } put(sc, J, 1.1, 1.15, 0.25);
+    // 糖罐里多了一只羊：黑脸羊在偷吃
+    const jr = P.jar(0.46, 1.0, 5, undefined, 0.44, (p) => p.distanceTo(new THREE.Vector3(0.0, 0.62, 0.1)) > 0.25), J = grp(jr); const lh = sheepHead({ seed: 2, face: '#4a3a33', snout: '#6b4c41', wool: '#ede2cc', iris: '#e0a02c', hat: 'white', blush: '#7a4a3c', lid: [0.12, 0.12], look: [-0.25, 0.02] }); lh.scale.setScalar(0.66); lh.flap(-0.6); lh.position.set(0.0, 0.61, 0.02); lh.rotation.set(-0.02, -0.16, -0.1); { const p = new THREE.PointLight('#fff0d8', 0.5, 1.6, 1.6); p.position.set(-0.1, 0.8, 0.75); J.add(p); } J.add(lh); { const md = medal(0.13, { fg: '#fff3d2' }); md.position.set(-0.03, 0.2, 0.462); J.add(md); } put(sc, J, 1.1, 1.15, 0.25);
     lamps([-2.45], 3.35, -1.6, 7); put(sc, enamelSign('禁止顶撞顾客', 2.15, 0.52, { size: 128 }), 1.62, 3.13, -2.9, -0.03); put(sc, bag(0.6, 0.7, 0.26), 2.06, 1.15, -0.32, -0.16); cam.position.set(0.25, 2.25, 5.0); cam.lookAt(0.18, 2.0, -0.6); cam.fov = 27; L.focus = 5.35; L.aperture = 0.042; L.center.set(0, 1.8, -0.6);
     return { abs, jar: J, lid: jr.lid, inJar: lh, swing };
   };
@@ -48,9 +47,8 @@ export function stage(eng) {
     // 梯子上的小羊裁缝量袖长
     const wd = wood('#b07a45', '#5a3418', 0.6); const ld = grp(); for (const sg of [-1, 1]) { const p = B(0.08, 1.75, 0.09, wd, sg * 0.36, 0.86, 0); p.rotation.z = -sg * 0.05; ld.add(p); } for (let i = 0; i < 4; i++) ld.add(B(0.72, 0.06, 0.12, wd, 0, 0.3 + i * 0.4, 0)); ld.add(B(0.86, 0.07, 0.5, wd, 0, 1.55, -0.12)); put(sc, ld, 2.55, 0, 0.0, -0.3);
     lamps([-2.7, 2.75], 4.5, 0.1, 8); put(sc, P.lantern(0.42), -6.0, 3.9, 0.6);  sc.add(garland([-7, 5.7, -1.6], [0, 5.75, -1.4], 0.4), garland([0, 5.75, -1.4], [7, 5.7, -1.6], 0.4));
-    const st = grp(B(0.95, 0.07, 0.6, wd, 0, 0.6, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) st.add(B(0.07, 0.58, 0.07, wd, x * 0.36, 0.29, z * 0.2)); put(sc, st, 4.45, 0, 1.25, -0.1); const xl = await makeXiaoli(); xl.tint.set('#ffe3bd'); xl.pose({ tilt: 0.05 }); xl.root.scale.setScalar(0.72); xl.root.position.set(4.45, 0.64, 1.3); sc.add(xl.root);
     cam.position.set(0.3, 2.5, 14.2); cam.lookAt(0.3, 2.42, 0); cam.fov = 26; L.focus = 13.2; L.aperture = 0.06; L.center.set(0, 2, 0);
-    return { tag, xl, swing };
+    return { tag, swing };
   };
   const roofSet = async () => {
     
@@ -61,10 +59,9 @@ export function stage(eng) {
     // 女儿墙 + 标语
     sc.add(B(24, 0.98, 0.5, cloth({ color: '#b9a884', scale: 6, bump: 0.02, stain: 0.3 }), 0, 0.3, 1.75, 0.03), B(24, 0.12, 0.66, cloth({ color: '#8f7f62', scale: 8, bump: 0.02 }), 0, 0.84, 1.75, 0.03)); const ban = put(sc, banner(9.4, 0.78), 0, 0.36, 2.06);
     const fl = mesh(new THREE.PlaneGeometry(30, 12), cloth({ color: '#5a5560', scale: 6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, -2); sc.add(fl);
-    const xl = await makeXiaoli(); xl.tint.set('#f6d3bb'); xl.pose({ tilt: -0.05 }); xl.root.scale.setScalar(0.92); xl.root.position.set(5.15, 0.55, 0.5); sc.add(xl.root);
     for (const x of [-6.9, 6.9]) put(sc, P.lantern(0.5), x, 3.5, 0.6); sc.add(garland([-8.6, 4.6, 0.4], [-2.2, 4.55, -1.6], 0.35), garland([2.2, 4.55, -1.6], [8.6, 4.6, 0.4], 0.35));
     cam.position.set(0, 1.95, 13.4); cam.lookAt(0, 3.3, 0); cam.fov = 32; L.focus = 13.2; L.aperture = 0.05; L.center.set(0, 2, 0);
-    return { neon, glow, ban, xl };
+    return { neon, glow, ban };
   };
   return { sc, cam, L, shopLight, stock, silk, wear, wires, lamps, swing, wideSet, closeSet, tailorSet, roofSet };
 }
