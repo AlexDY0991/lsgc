@@ -22,9 +22,9 @@ def suona(f, d):   # 唢呐：窄脉冲 + 鼻音共振峰
 def pizz(f, d=.4): return zheng(f, d, .35) * np.exp(-T(d) * 5)
 def slap(d=.12): return noise(d, 300, 2400, 40)
 def rustle(d, n, lo=2500, hi=9000): m = int(d * SR); x = np.zeros(m); ix = (rng.random(n) * m * .97).astype(int); x[ix] = rng.standard_normal(n); return norm(filt(x, 'bandpass', [lo, hi])) * env(m, .02, .08)
-def thump(t, g=1.0): add(taiko(44, 1.1, .5), t, .95 * g, .3, .22, 'drum'); add(noise(.25, 60, 420, 14), t, .5 * g, .3, .15, 'drum')
+def thump(t, g=1.0): add(taiko(44, 1.1, .5), t, .95 * g, .3, .22, 'drum'); add(noise(.25, 60, 420, 14), t, .5 * g, .3, .15, 'drum'); add(noise(.22, 260, 1500, 20), t, .85 * g, .2, .2, 'fx'); add(wood(330, .16), t, .55 * g, .2, .25, 'fx'); add(wood(215, .2), t + .012, .5 * g, .1, .2, 'fx')   # 中频木板声：手机外放也听得见
 def rattle(t, g=1.0, d=.5):   # 柜台上瓶瓶罐罐一起跳
-    for i in range(16): u = rng.random() ** 1.4 * d; add(bell(rng.uniform(1900, 5200), .22) * np.exp(-T(.22) * 16), t + .02 + u, .055 * g * (1 - u / d * .7), rng.uniform(-.7, .7), .2, 'fx')
+    for i in range(16): u = rng.random() ** 1.4 * d; add(bell(rng.uniform(1900, 5200), .22) * np.exp(-T(.22) * 16), t + .02 + u, .085 * g * (1 - u / d * .7), rng.uniform(-.7, .7), .2, 'fx')
     add(rustle(d, 60), t + .02, .10 * g, 0, .15, 'fx')
 def click(t, g=.3): [add(wood(f * rng.uniform(.96, 1.04), .05), t + o, g * k, -.15, .12, 'fx') for f, o, k in ((2100, 0, 1), (2700, .028, .6), (1750, .055, .7))]
 def beast(t, d, f0, f1, g, F=((420, .3, 1), (900, .2, .55), (2300, .15, .16)), pan=.05): add(voice(d, f0, f1, 0, list(F), br=.05), t, g, pan, .22, 'fx')
@@ -98,7 +98,7 @@ for i, (r, fs) in enumerate((G_, C_, D_)):
     for b, n in ((0, r[0]), (1, r[1])): add(tuba(hz(n), .34), H + i + b * B, .36, 0, .1); drum(H + i + b * B, .8 if b == 0 else .55, 58 if b == 0 else 76); drum(H + i + b * B + .25, .3, 92); add(wood(980), H + i + b * B + .25, .22, .4, .2, 'drum'); [add(noise(.12, 3500, 11000, 24), H + i + b * B + o, g, -.35, .15, 'drum') for o, g in ((0, .22), (.25, .13), (.375, .10))]
 add(gong(98, 3.0), H + 3, .3, 0, .4); drum(H + 3, .95, 52); mel(H + 3, [(0, 'G5', .6)], suona, .20, -.12, .4)
 # ---------- ⑫ 收讫 ----------
-q = at('paid', 9); add(taiko(105, .35, 1), q, .85, 0, .2, 'drum'); add(slap(.12), q, .5, 0, .2, 'fx'); add(wood(300, .12), q, .5, 0, .2, 'fx'); add(baa(.4, 300), at('paid', 13), .32, -.05, .25, 'fx'); [add(wood(1250, .05), at('paid', 18) + o, .2, 0, .2, 'fx') for o in (0, .17)]
+q = at('paid', 9); add(taiko(105, .35, 1), q, .85, 0, .2, 'drum'); add(slap(.12), q, .5, 0, .2, 'fx'); add(wood(300, .16), q, .8, 0, .2, 'fx'); add(noise(.16, 300, 2200, 26), q, .8, 0, .2, 'fx'); add(baa(.4, 300), at('paid', 13), .46, -.05, .25, 'fx'); [add(wood(1250, .05), at('paid', 18) + o, .2, 0, .2, 'fx') for o in (0, .17)]
 for k, x in ((3, .7), (15, -.7)): firework(at('paid', k), x, .22)
 # ---------- ⑬ 落版 ----------
 t = S['end']; drum(t, .9, 52); add(gong(98, 4), t, .28, 0, .5); add(cymbal(2.6, 1.6), t, .2, .1, .4, 'drum'); [add(zheng(hz(n), 3.2), t, .26, p, .4) for n, p in (('G2', -.3), ('D3', -.1), ('B3', .1), ('G4', .3))]
