@@ -42,10 +42,9 @@
 ## 运行
 
 ```bash
-node tools/render.mjs out/final --scale 1 --samples 10 --workers 3   # 渲染，可断点续渲；相同画面只渲一次
+node tools/render.mjs out/final --scale 1 --samples 10,paid=24,ask=18,clock=32 --workers 3   # 渲染，可断点续渲；相同画面只渲一次；虚化大的镜头多采样
 tools/master.sh                                                      # 配乐 + 响度母带 → out/master.wav
-python3 tools/film.py out/final out/film.mp4 --wav out/master.wav    # 胶片后期、字幕、编码
-python3 tools/qa.py out/film.mp4 out/qa                              # 从编码后的文件做质检
+tools/build.sh out/final                                             # 胶片后期、字幕、编码（母版 + 分享版）、质检
 python3 tools/contact.py out/final out/sheet.jpg 6 320 silk:3,33,40  # 拼样片检查
 node tools/shot.cjs wide out/wide.png 32 1                           # 单渲一张定调图：wide / close / nian / roof
 python3 tools/film.py out/wide.png out/wide.jpg --grade              # 单张调色
