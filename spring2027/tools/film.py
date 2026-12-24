@@ -11,7 +11,7 @@ x = np.clip(lin + hal, 0, 4) ** (1 / 2.2)
 x = np.stack([G(x[..., c], 0.55 * s + 0.12) for c in range(3)], 2)                                                              # 老镜头略软
 l = (x * [0.299, 0.587, 0.114]).sum(2, keepdims=True); x = l + (x - l) * 0.98
 x = np.clip(x, 0, 1.25); x = x + 0.10 * (x - 0.42) * (1 - np.abs(2 * np.clip(x, 0, 1) - 1) ** 2) * 2.2                             # S 曲线
-x = 1 - np.exp(-x * 1.9); x = x / (1 - np.exp(-1.9)); x = 0.985 * x ** 1.72                                                       # 高光肩部
+x = 1 - np.exp(-x * 1.9); x = x / (1 - np.exp(-1.9)); x = 0.985 * x ** 1.58                                                       # 高光肩部
 l = np.clip((x * [0.299, 0.587, 0.114]).sum(2, keepdims=True), 0, 1)
 x = x + (1 - l) ** 2.2 * np.array([0.022, 0.044, 0.046]) + l ** 1.6 * np.array([0.012, -0.004, -0.05])                            # 阴影偏青、亮部奶黄
 yy, xx = np.mgrid[0:h, 0:w]; r = np.hypot((xx / w - 0.5) * 1.05, (yy / h - 0.5) * 0.92); x *= (1 - 0.5 * np.clip((r - 0.3) / 0.42, 0, 1) ** 1.7)[..., None]
